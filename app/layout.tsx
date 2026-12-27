@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 
+import LanguageTransition from "./LanguageTransition";
+
 import "./global.css";
 
 const displayFont = Cormorant_Garamond({
@@ -123,6 +125,8 @@ export default function RootLayout({
   return (
     <html lang="bg" data-scroll-behavior="smooth">
       <body className={`${displayFont.variable} ${bodyFont.variable}`}>
+        <LanguageTransition />
+
         {children}
       </body>
     </html>
