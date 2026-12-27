@@ -2,11 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
+
 import { Fragment, useEffect, useMemo, useState } from "react";
 
 import { createClient } from "../../../lib/supabase/client";
 
 import AdminStatusSelect from "./AdminStatusSelect";
+
+import {
+  AdminPeriodSelect,
+  AdminDatePicker,
+  type Period,
+} from "./AdminFilters";
 
 import styles from "./admin.module.css";
 
@@ -30,8 +37,6 @@ type Reservation = {
 
 type Filter = "all" | ReservationStatus;
 
-type Period = "today" | "upcoming" | "past" | "all";
-
 type Props = {
   locale: Locale;
   adminName: string;
@@ -48,8 +53,6 @@ const STATUSES: ReservationStatus[] = [
   "cancelled",
   "completed",
 ];
-
-const PERIODS: Period[] = ["today", "upcoming", "past", "all"];
 
 const FIELDS =
   "id,reservation_date,reservation_time,guests,seating_preference,guest_name,phone,email,note,status,created_at";
@@ -303,22 +306,31 @@ export default function AdminClient({ locale, adminName }: Props) {
   const intlLocale = locale === "bg" ? "bg-BG" : "en-GB";
 
   const [reservations, setReservations] = useState<Reservation[]>([]);
+
   const [today, setToday] = useState(sofiaDate);
 
   const [loading, setLoading] = useState(true);
+
   const [reload, setReload] = useState(0);
+
   const [loadError, setLoadError] = useState(false);
 
   const [notice, setNotice] = useState<"updated" | "updateFailed" | null>(null);
 
   const [search, setSearch] = useState("");
+
   const [period, setPeriod] = useState<Period>("all");
+
   const [date, setDate] = useState("");
+
   const [status, setStatus] = useState<Filter>("all");
+
   const [activeOnly, setActiveOnly] = useState(false);
 
   const [page, setPage] = useState(1);
+
   const [expanded, setExpanded] = useState<string | null>(null);
+
   const [updating, setUpdating] = useState<string | null>(null);
 
   useEffect(() => {
@@ -446,6 +458,7 @@ export default function AdminClient({ locale, adminName }: Props) {
       })
       .sort((a, b) => {
         const aPast = a.reservation_date < today;
+
         const bPast = b.reservation_date < today;
 
         if (aPast !== bPast) {
@@ -822,38 +835,28 @@ export default function AdminClient({ locale, adminName }: Props) {
                 />
               </label>
 
-              <label>
-                <span>{t.period}</span>
+              <AdminPeriodSelect
+                value={date ? "all" : period}
+                label={t.period}
+                labels={t}
+                onChange={(nextPeriod) => {
+                  setPeriod(nextPeriod);
+                  setDate("");
+                  setPage(1);
+                }}
+              />
 
-                <select
-                  value={date ? "all" : period}
-                  onChange={(event) => {
-                    setPeriod(event.target.value as Period);
-                    setDate("");
-                    setPage(1);
-                  }}
-                >
-                  {PERIODS.map((item) => (
-                    <option key={item} value={item}>
-                      {t[item]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label>
-                <span>{t.exactDate}</span>
-
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(event) => {
-                    setDate(event.target.value);
-                    setPeriod("all");
-                    setPage(1);
-                  }}
-                />
-              </label>
+              <AdminDatePicker
+                value={date}
+                today={today}
+                locale={locale}
+                label={t.exactDate}
+                onChange={(nextDate) => {
+                  setDate(nextDate);
+                  setPeriod("all");
+                  setPage(1);
+                }}
+              />
 
               <button
                 type="button"

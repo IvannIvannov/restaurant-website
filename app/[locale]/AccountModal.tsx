@@ -1,10 +1,7 @@
 "use client";
 
 import Link from "next/link";
-
-import { FormEvent, useEffect, useState } from "react";
-
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { createClient } from "../../lib/supabase/client";
 
@@ -12,7 +9,7 @@ import styles from "./account-modal.module.css";
 
 type Locale = "bg" | "en";
 
-type ReservationStatus = "pending" | "confirmed" | "cancelled" | "completed";
+type Status = "pending" | "confirmed" | "cancelled" | "completed";
 
 type Profile = {
   id: string;
@@ -27,759 +24,638 @@ type Reservation = {
   reservation_time: string;
   guests: number;
   seating_preference: "inside" | "outside" | "none";
-  status: ReservationStatus;
+  status: Status;
 };
 
-type AccountModalProps = {
+type Props = {
   locale: Locale;
   isOpen: boolean;
   onClose: () => void;
   onLoggedOut: () => void;
 };
 
-const translations = {
+const copy = {
   bg: {
-    eyebrow: "Твоят профил",
-
     title: "Моят акаунт",
-
     description: "Управлявай личните си данни и резервациите си.",
+    close: "Затвори",
 
     personalInfo: "Лични данни",
-
-    reservations: "Моите резервации",
-
     name: "Име",
     email: "Имейл",
     phone: "Телефон",
-    role: "Профил",
-
     customer: "Клиент",
     admin: "Администратор",
-
+    adminPanel: "Административен панел",
     noPhone: "Не е добавен",
 
     edit: "Редактирай",
-    save: "Запази",
-    saving: "Запазване...",
+    save: "Запази промените",
+    saving: "Запазване…",
     cancel: "Отказ",
 
-    profileUpdated: "Профилът е обновен успешно.",
+    reservations: "Моите резервации",
+    reserve: "Запази маса",
 
-    profileUpdateError: "Неуспешно обновяване на профила.",
+    empty: "Нямаш предстоящи резервации",
+    emptyText: "Новите ти резервации ще се появяват тук.",
 
-    noReservations: "Все още нямаш предстоящи резервации.",
-
-    createReservation: "Запази маса",
-
-    date: "Дата",
-    time: "Час",
     guests: "Гости",
     seating: "Зона",
-    status: "Статус",
-
     inside: "Вътре",
     outside: "Вън",
-
     none: "Без предпочитание",
 
     pending: "Очаква потвърждение",
-
     confirmed: "Потвърдена",
-
     cancelled: "Отказана",
-
     completed: "Завършена",
 
-    cancelReservation: "Откажи",
+    cancelBooking: "Откажи резервацията",
+    cancelling: "Отказване…",
+    confirm: "Сигурни ли сте, че искате да откажете тази резервация?",
 
-    cancelling: "Отказване...",
+    updated: "Профилът е обновен успешно.",
+    cancelledMessage: "Резервацията е отказана.",
 
-    cancelConfirm: "Сигурна ли си, че искаш да откажеш тази резервация?",
-
+    loadError: "Неуспешно зареждане на профила.",
+    reservationError: "Резервациите не могат да бъдат заредени.",
+    saveError: "Неуспешно обновяване на профила.",
     cancelError: "Резервацията не можа да бъде отказана.",
 
     logout: "Изход",
+    loggingOut: "Излизане…",
+    logoutError: "Неуспешно излизане.",
 
-    loggingOut: "Излизане...",
-
-    loading: "Зареждане...",
-
-    error: "Възникна проблем при зареждането на профила.",
+    loading: "Зареждане на профила…",
   },
 
   en: {
-    eyebrow: "Your profile",
-
     title: "My account",
-
     description: "Manage your personal details and reservations.",
+    close: "Close",
 
     personalInfo: "Personal information",
-
-    reservations: "My reservations",
-
     name: "Name",
     email: "Email",
     phone: "Phone",
-    role: "Account",
-
     customer: "Customer",
-
     admin: "Administrator",
-
+    adminPanel: "Admin dashboard",
     noPhone: "Not added",
 
     edit: "Edit",
-    save: "Save",
-    saving: "Saving...",
+    save: "Save changes",
+    saving: "Saving…",
     cancel: "Cancel",
 
-    profileUpdated: "Profile updated successfully.",
+    reservations: "My reservations",
+    reserve: "Reserve a table",
 
-    profileUpdateError: "Unable to update profile.",
+    empty: "No upcoming reservations",
+    emptyText: "Your new reservations will appear here.",
 
-    noReservations: "You don't have any upcoming reservations yet.",
-
-    createReservation: "Reserve a table",
-
-    date: "Date",
-    time: "Time",
     guests: "Guests",
     seating: "Seating",
-    status: "Status",
-
     inside: "Inside",
     outside: "Outside",
-
     none: "No preference",
 
-    pending: "Pending",
-
+    pending: "Pending confirmation",
     confirmed: "Confirmed",
-
     cancelled: "Cancelled",
-
     completed: "Completed",
 
-    cancelReservation: "Cancel",
+    cancelBooking: "Cancel reservation",
+    cancelling: "Cancelling…",
+    confirm: "Are you sure you want to cancel this reservation?",
 
-    cancelling: "Cancelling...",
+    updated: "Profile updated successfully.",
+    cancelledMessage: "Your reservation has been cancelled.",
 
-    cancelConfirm: "Are you sure you want to cancel this reservation?",
-
+    loadError: "Unable to load your profile.",
+    reservationError: "Unable to load your reservations.",
+    saveError: "Unable to update your profile.",
     cancelError: "The reservation could not be cancelled.",
 
     logout: "Log out",
+    loggingOut: "Logging out…",
+    logoutError: "Unable to sign out.",
 
-    loggingOut: "Logging out...",
-
-    loading: "Loading...",
-
-    error: "Something went wrong while loading your account.",
+    loading: "Loading your account…",
   },
 };
 
-export default function AccountModal({
-  locale,
-  isOpen,
-  onClose,
-  onLoggedOut,
-}: AccountModalProps) {
-  const t = translations[locale];
+export default function AccountModal(props: Props) {
+  return props.isOpen ? <AccountDialog key={props.locale} {...props} /> : null;
+}
+
+function AccountDialog({ locale, onClose, onLoggedOut }: Props) {
+  const t = copy[locale];
+
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const [profile, setProfile] = useState<Profile | null>(null);
-
   const [email, setEmail] = useState("");
 
-  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [reservations, setReservations] = useState<Reservation[] | null>(null);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const [editName, setEditName] = useState("");
-
-  const [editPhone, setEditPhone] = useState("");
-
-  const [savingProfile, setSavingProfile] = useState(false);
-
-  const [logoutLoading, setLogoutLoading] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const [error, setError] = useState("");
-
   const [message, setMessage] = useState("");
 
+  // Native dialog and scroll management.
+
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
+    const dialog = dialogRef.current;
+
+    if (!dialog) return;
 
     const previousOverflow = document.body.style.overflow;
+
+    dialog.showModal();
 
     document.body.style.overflow = "hidden";
 
     return () => {
+      dialog.close();
+
       document.body.style.overflow = previousOverflow;
     };
-  }, [isOpen]);
+  }, []);
+
+  // Load profile and reservations.
 
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
     let active = true;
 
-    const loadAccount = async () => {
-      setLoading(true);
-
-      setError("");
-
-      setMessage("");
-
+    async function load() {
       try {
         const supabase = createClient();
 
         const {
           data: { user },
-          error: userError,
+          error: authError,
         } = await supabase.auth.getUser();
 
-        if (userError || !user) {
-          if (active) {
-            setError(t.error);
-          }
-
-          return;
+        if (authError || !user) {
+          throw authError ?? new Error("Missing user");
         }
 
-        if (!active) {
-          return;
+        const today = new Date().toISOString().slice(0, 10);
+
+        const [profileResult, bookingResult] = await Promise.all([
+          supabase
+            .from("profiles")
+            .select("id, full_name, phone, role")
+            .eq("id", user.id)
+            .single(),
+
+          supabase
+            .from("reservations")
+            .select(
+              "id, reservation_date, reservation_time, guests, seating_preference, status",
+            )
+            .eq("user_id", user.id)
+            .gte("reservation_date", today)
+            .order("reservation_date", { ascending: true })
+            .order("reservation_time", { ascending: true }),
+        ]);
+
+        if (!active) return;
+
+        if (profileResult.error) {
+          throw profileResult.error;
         }
+
+        setProfile(profileResult.data);
 
         setEmail(user.email ?? "");
 
-        const { data: profileData, error: profileError } = await supabase
-          .from("profiles")
-          .select("id, full_name, phone, role")
-          .eq("id", user.id)
-          .single();
-
-        if (profileError) {
-          console.error("Profile error:", profileError);
-
-          if (active) {
-            setError(t.error);
-          }
-
-          return;
-        }
-
-        if (!active) {
-          return;
-        }
-
-        setProfile(profileData);
-
-        setEditName(profileData.full_name ?? "");
-
-        setEditPhone(profileData.phone ?? "");
-
-        const { data: reservationsData, error: reservationsError } =
-          await supabase
-            .from("reservations")
-            .select(
-              `
-                id,
-                reservation_date,
-                reservation_time,
-                guests,
-                seating_preference,
-                status
-                `,
-            )
-            .eq("user_id", user.id)
-            .gte("reservation_date", new Date().toISOString().split("T")[0])
-            .order("reservation_date", {
-              ascending: true,
-            })
-            .order("reservation_time", {
-              ascending: true,
-            });
-
-        if (reservationsError) {
-          console.error("Reservations error:", reservationsError);
-        } else if (active) {
-          setReservations(reservationsData ?? []);
-        }
-      } catch (caughtError) {
-        console.error("Account load error:", caughtError);
-
+        setReservations(
+          bookingResult.error ? null : (bookingResult.data ?? []),
+        );
+      } catch {
         if (active) {
-          setError(t.error);
+          setError(t.loadError);
         }
       } finally {
         if (active) {
           setLoading(false);
         }
       }
-    };
+    }
 
-    loadAccount();
+    void load();
 
     return () => {
       active = false;
     };
-  }, [isOpen, t.error]);
+  }, [t.loadError]);
 
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      onClose();
-    }
-  };
+  // Update personal information.
 
-  const handleProfileSave = async (event: FormEvent<HTMLFormElement>) => {
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!profile) {
-      return;
-    }
+    if (!profile || saving) return;
 
-    setSavingProfile(true);
-
+    setSaving(true);
     setError("");
-
     setMessage("");
 
     try {
-      const supabase = createClient();
-
-      const { data, error: updateError } = await supabase
+      const { data, error: saveError } = await createClient()
         .from("profiles")
         .update({
-          full_name: editName.trim(),
-          phone: editPhone.trim() ? editPhone.trim() : null,
+          full_name: name.trim(),
+          phone: phone.trim() || null,
         })
         .eq("id", profile.id)
         .select("id, full_name, phone, role")
         .single();
 
-      if (updateError) {
-        console.error("Profile update error:", updateError);
-
-        setError(t.profileUpdateError);
-
-        return;
+      if (saveError) {
+        throw saveError;
       }
 
       setProfile(data);
-
       setEditing(false);
-
-      setMessage(t.profileUpdated);
-    } catch (caughtError) {
-      console.error("Profile update error:", caughtError);
-
-      setError(t.profileUpdateError);
+      setMessage(t.updated);
+    } catch {
+      setError(t.saveError);
     } finally {
-      setSavingProfile(false);
+      setSaving(false);
     }
-  };
+  }
 
-  const cancelProfileEdit = () => {
-    setEditName(profile?.full_name ?? "");
+  // Cancel an existing reservation.
 
-    setEditPhone(profile?.phone ?? "");
-
-    setEditing(false);
-  };
-
-  const handleLogout = async () => {
-    setLogoutLoading(true);
-
-    try {
-      const supabase = createClient();
-
-      await supabase.auth.signOut();
-
-      onClose();
-
-      onLoggedOut();
-    } finally {
-      setLogoutLoading(false);
-    }
-  };
-
-  const cancelReservation = async (reservationId: string) => {
-    const shouldCancel = window.confirm(t.cancelConfirm);
-
-    if (!shouldCancel) {
+  async function cancelReservation(id: string) {
+    if (cancellingId || !window.confirm(t.confirm)) {
       return;
     }
 
-    setCancellingId(reservationId);
-
+    setCancellingId(id);
     setError("");
-
     setMessage("");
 
     try {
-      const supabase = createClient();
-
-      const { error: cancelError } = await supabase.rpc(
+      const { error: rpcError } = await createClient().rpc(
         "cancel_own_reservation",
         {
-          reservation_id: reservationId,
+          reservation_id: id,
         },
       );
 
-      if (cancelError) {
-        console.error("Cancel reservation error:", cancelError);
-
-        setError(t.cancelError);
-
-        return;
+      if (rpcError) {
+        throw rpcError;
       }
 
-      setReservations((current) =>
-        current.map((reservation) =>
-          reservation.id === reservationId
-            ? {
-                ...reservation,
-                status: "cancelled",
-              }
-            : reservation,
-        ),
+      setReservations(
+        (current) =>
+          current?.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  status: "cancelled",
+                }
+              : item,
+          ) ?? null,
       );
-    } catch (caughtError) {
-      console.error("Cancel reservation error:", caughtError);
 
+      setMessage(t.cancelledMessage);
+    } catch {
       setError(t.cancelError);
     } finally {
       setCancellingId(null);
     }
-  };
+  }
 
-  const getSeatingLabel = (seating: Reservation["seating_preference"]) => {
-    if (seating === "inside") {
-      return t.inside;
+  // Sign out.
+
+  async function logout() {
+    setLoggingOut(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const { error: logoutError } = await createClient().auth.signOut();
+
+      if (logoutError) {
+        throw logoutError;
+      }
+
+      onClose();
+      onLoggedOut();
+    } catch {
+      setError(t.logoutError);
+    } finally {
+      setLoggingOut(false);
     }
+  }
 
-    if (seating === "outside") {
-      return t.outside;
-    }
-
-    return t.none;
-  };
-
-  const getStatusLabel = (status: ReservationStatus) => {
-    if (status === "confirmed") {
-      return t.confirmed;
-    }
-
-    if (status === "cancelled") {
-      return t.cancelled;
-    }
-
-    if (status === "completed") {
-      return t.completed;
-    }
-
-    return t.pending;
-  };
-
-  const canCancel = (status: ReservationStatus) =>
-    status === "pending" || status === "confirmed";
+  const initials = (profile?.full_name?.trim() || email || "MA")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          className={styles.backdrop}
-          initial={{
-            opacity: 0,
-          }}
-          animate={{
-            opacity: 1,
-          }}
-          exit={{
-            opacity: 0,
-          }}
-          transition={{
-            duration: 0.22,
-          }}
-          onMouseDown={handleBackdropClick}
+    <dialog
+      ref={dialogRef}
+      className={styles.modal}
+      aria-labelledby="account-modal-title"
+      onCancel={(event) => {
+        event.preventDefault();
+
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return;
+
+        const rect = event.currentTarget.getBoundingClientRect();
+
+        if (
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom
+        ) {
+          onClose();
+        }
+      }}
+    >
+      <header className={styles.header}>
+        <button
+          type="button"
+          className={styles.close}
+          onClick={onClose}
+          aria-label={t.close}
         >
-          <motion.section
-            className={styles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="account-modal-title"
-            initial={{
-              opacity: 0,
-              scale: 0.96,
-              y: 18,
-            }}
-            animate={{
-              opacity: 1,
-              scale: 1,
-              y: 0,
-            }}
-            exit={{
-              opacity: 0,
-              scale: 0.97,
-              y: 12,
-            }}
-            transition={{
-              duration: 0.32,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className={styles.closeButton}
-              onClick={onClose}
-              aria-label="Close"
-            >
-              <span />
+          ×
+        </button>
 
-              <span />
-            </button>
+        <h2 id="account-modal-title">{t.title}</h2>
 
-            <header className={styles.header}>
-              <p className={styles.eyebrow}>{t.eyebrow}</p>
+        <p>{t.description}</p>
+      </header>
 
-              <h2 id="account-modal-title">{t.title}</h2>
+      <div className={styles.body} aria-busy={loading}>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
 
-              <p className={styles.description}>{t.description}</p>
-            </header>
+        {message && (
+          <p className={styles.success} role="status">
+            {message}
+          </p>
+        )}
 
-            {loading ? (
-              <div className={styles.loading}>{t.loading}</div>
-            ) : (
-              <>
-                {error && <p className={styles.error}>{error}</p>}
+        {loading ? (
+          <p className={styles.loading} role="status">
+            {t.loading}
+          </p>
+        ) : profile ? (
+          <div className={styles.grid}>
+            {/* PERSONAL INFORMATION */}
 
-                {message && <p className={styles.success}>{message}</p>}
+            <section className={styles.card}>
+              <div className={styles.identity}>
+                <div className={styles.avatar} aria-hidden="true">
+                  {initials}
+                </div>
 
-                {profile && (
-                  <section className={styles.section}>
-                    <div className={styles.sectionHeader}>
-                      <h3>{t.personalInfo}</h3>
+                <div className={styles.identityText}>
+                  <strong>{profile.full_name || email}</strong>
 
-                      {!editing && (
-                        <button
-                          type="button"
-                          className={styles.textButton}
-                          onClick={() => setEditing(true)}
-                        >
-                          {t.edit}
-                        </button>
-                      )}
-                    </div>
+                  <span>{profile.role === "admin" ? t.admin : t.customer}</span>
+                </div>
+              </div>
 
-                    {editing ? (
-                      <form
-                        className={styles.profileForm}
-                        onSubmit={handleProfileSave}
-                      >
-                        <div className={styles.twoColumns}>
-                          <label className={styles.field}>
-                            <span>{t.name}</span>
+              <div className={styles.sectionHeader}>
+                <h3>{t.personalInfo}</h3>
 
-                            <input
-                              type="text"
-                              value={editName}
-                              onChange={(event) =>
-                                setEditName(event.target.value)
-                              }
-                            />
-                          </label>
-
-                          <label className={styles.field}>
-                            <span>{t.phone}</span>
-
-                            <input
-                              type="tel"
-                              value={editPhone}
-                              onChange={(event) =>
-                                setEditPhone(event.target.value)
-                              }
-                            />
-                          </label>
-                        </div>
-
-                        <div className={styles.profileActions}>
-                          <button
-                            type="button"
-                            className={styles.secondaryButton}
-                            onClick={cancelProfileEdit}
-                          >
-                            {t.cancel}
-                          </button>
-
-                          <button
-                            type="submit"
-                            className={styles.primaryButton}
-                            disabled={savingProfile}
-                          >
-                            {savingProfile ? t.saving : t.save}
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <div className={styles.infoGrid}>
-                        <div>
-                          <span>{t.name}</span>
-
-                          <strong>{profile.full_name || "—"}</strong>
-                        </div>
-
-                        <div>
-                          <span>{t.email}</span>
-
-                          <strong>{email}</strong>
-                        </div>
-
-                        <div>
-                          <span>{t.phone}</span>
-
-                          <strong>{profile.phone || t.noPhone}</strong>
-                        </div>
-
-                        <div>
-                          <span>{t.role}</span>
-
-                          <strong>
-                            {profile.role === "admin" ? t.admin : t.customer}
-                          </strong>
-                        </div>
-                      </div>
-                    )}
-                  </section>
-                )}
-
-                <section className={styles.section}>
-                  <div className={styles.sectionHeader}>
-                    <h3>{t.reservations}</h3>
-
-                    <Link
-                      href={`/${locale}/reservations`}
-                      className={styles.reserveButton}
-                      onClick={onClose}
-                    >
-                      {t.createReservation}
-
-                      <span>↗</span>
-                    </Link>
-                  </div>
-
-                  {reservations.length === 0 ? (
-                    <div className={styles.emptyState}>
-                      <p>{t.noReservations}</p>
-                    </div>
-                  ) : (
-                    <div className={styles.reservations}>
-                      {reservations.map((reservation) => (
-                        <article
-                          key={reservation.id}
-                          className={styles.reservation}
-                        >
-                          <div className={styles.reservationMain}>
-                            <div className={styles.reservationDate}>
-                              <strong>{reservation.reservation_date}</strong>
-
-                              <span>
-                                {reservation.reservation_time.slice(0, 5)}
-                              </span>
-                            </div>
-
-                            <div className={styles.reservationMeta}>
-                              <span>
-                                {reservation.guests} {t.guests}
-                              </span>
-
-                              <span>
-                                {getSeatingLabel(
-                                  reservation.seating_preference,
-                                )}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className={styles.reservationSide}>
-                            <span
-                              className={`${styles.status} ${
-                                styles[
-                                  `status${reservation.status
-                                    .charAt(0)
-                                    .toUpperCase()}${reservation.status.slice(
-                                    1,
-                                  )}`
-                                ]
-                              }`}
-                            >
-                              {getStatusLabel(reservation.status)}
-                            </span>
-
-                            {canCancel(reservation.status) && (
-                              <button
-                                type="button"
-                                className={styles.cancelReservation}
-                                disabled={cancellingId === reservation.id}
-                                onClick={() =>
-                                  cancelReservation(reservation.id)
-                                }
-                              >
-                                {cancellingId === reservation.id
-                                  ? t.cancelling
-                                  : t.cancelReservation}
-                              </button>
-                            )}
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </section>
-
-                <div className={styles.footer}>
+                {!editing && (
                   <button
                     type="button"
-                    className={styles.logoutButton}
-                    disabled={logoutLoading}
-                    onClick={handleLogout}
+                    className={styles.secondary}
+                    onClick={() => {
+                      setName(profile.full_name ?? "");
+                      setPhone(profile.phone ?? "");
+                      setEditing(true);
+                    }}
                   >
-                    {logoutLoading ? t.loggingOut : t.logout}
+                    {t.edit}
                   </button>
+                )}
+              </div>
+
+              {editing ? (
+                <form className={styles.form} onSubmit={saveProfile}>
+                  <label>
+                    {t.name}
+
+                    <input
+                      type="text"
+                      autoComplete="name"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      disabled={saving}
+                    />
+                  </label>
+
+                  <label>
+                    {t.phone}
+
+                    <input
+                      type="tel"
+                      autoComplete="tel"
+                      value={phone}
+                      onChange={(event) => setPhone(event.target.value)}
+                      disabled={saving}
+                    />
+                  </label>
+
+                  <div className={styles.formActions}>
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      disabled={saving}
+                      onClick={() => setEditing(false)}
+                    >
+                      {t.cancel}
+                    </button>
+
+                    <button
+                      type="submit"
+                      className={styles.primary}
+                      disabled={saving}
+                    >
+                      {saving ? t.saving : t.save}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <dl className={styles.details}>
+                  <div>
+                    <dt>{t.name}</dt>
+                    <dd>{profile.full_name || "—"}</dd>
+                  </div>
+
+                  <div>
+                    <dt>{t.email}</dt>
+                    <dd>{email || "—"}</dd>
+                  </div>
+
+                  <div>
+                    <dt>{t.phone}</dt>
+                    <dd>{profile.phone || t.noPhone}</dd>
+                  </div>
+                </dl>
+              )}
+            </section>
+
+            {/* RESERVATIONS */}
+
+            <section className={styles.card}>
+              <div className={styles.sectionHeader}>
+                <h3>{t.reservations}</h3>
+
+                <Link
+                  className={styles.primary}
+                  href={`/${locale}/reservations`}
+                  prefetch={false}
+                  onClick={onClose}
+                >
+                  {t.reserve}
+
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+
+              {reservations === null ? (
+                <p className={styles.error} role="alert">
+                  {t.reservationError}
+                </p>
+              ) : reservations.length === 0 ? (
+                <div className={styles.empty}>
+                  <span className={styles.calendarIcon} aria-hidden="true" />
+
+                  <h4>{t.empty}</h4>
+
+                  <p>{t.emptyText}</p>
                 </div>
-              </>
+              ) : (
+                <div className={styles.bookingList}>
+                  {reservations.map((item) => (
+                    <article key={item.id} className={styles.booking}>
+                      <div className={styles.bookingTop}>
+                        <div>
+                          <time
+                            className={styles.date}
+                            dateTime={item.reservation_date}
+                          >
+                            {new Date(
+                              item.reservation_date + "T12:00:00",
+                            ).toLocaleDateString(
+                              locale === "bg" ? "bg-BG" : "en-GB",
+                              {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              },
+                            )}
+                          </time>
+
+                          <span className={styles.time}>
+                            {item.reservation_time.slice(0, 5)}
+                          </span>
+                        </div>
+
+                        <span
+                          className={`${styles.status} ${styles[item.status]}`}
+                        >
+                          {t[item.status]}
+                        </span>
+                      </div>
+
+                      <dl className={styles.bookingDetails}>
+                        <div>
+                          <dt>{t.guests}</dt>
+                          <dd>{item.guests}</dd>
+                        </div>
+
+                        <div>
+                          <dt>{t.seating}</dt>
+                          <dd>{t[item.seating_preference]}</dd>
+                        </div>
+                      </dl>
+
+                      {(item.status === "pending" ||
+                        item.status === "confirmed") && (
+                        <button
+                          className={styles.cancelBooking}
+                          type="button"
+                          disabled={cancellingId !== null}
+                          onClick={() => void cancelReservation(item.id)}
+                        >
+                          {cancellingId === item.id
+                            ? t.cancelling
+                            : t.cancelBooking}
+                        </button>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        ) : null}
+
+        {/* FOOTER ACTIONS */}
+
+        {!loading && (
+          <footer className={styles.footer}>
+            {profile?.role === "admin" && (
+              <Link
+                className={styles.secondary}
+                href={`/${locale}/admin`}
+                prefetch={false}
+                onClick={onClose}
+              >
+                {t.adminPanel}
+
+                <span aria-hidden="true">→</span>
+              </Link>
             )}
-          </motion.section>
-        </motion.div>
-      )}
-    </AnimatePresence>
+
+            <button
+              type="button"
+              className={styles.logout}
+              disabled={loggingOut}
+              onClick={() => void logout()}
+            >
+              {loggingOut ? t.loggingOut : t.logout}
+
+              <span aria-hidden="true">→</span>
+            </button>
+          </footer>
+        )}
+      </div>
+    </dialog>
   );
 }
