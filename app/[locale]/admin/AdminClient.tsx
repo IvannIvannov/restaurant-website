@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState } from "react";
 
@@ -35,6 +36,9 @@ type Props = {
   locale: Locale;
   adminName: string;
 };
+
+const LOGO_URL =
+  "https://res.cloudinary.com/dznyfk4z6/image/upload/c_limit,w_320/q_auto:good/f_auto/v1795081820/MAZU_Bar_Restaurant_Logo_eiqi6g.png";
 
 const PAGE_SIZE = 12;
 
@@ -91,13 +95,13 @@ const copy = {
     searchPlaceholder: "Име, телефон, имейл…",
     period: "Период",
     date: "Дата",
-    exactDate: "Избрана дата",
-    reset: "Изчисти филтрите",
 
+    reset: "Изчисти филтрите",
     guest: "Клиент",
     arrival: "Дата и час",
     guests: "Гости",
     zone: "Зона",
+
     status: "Статус",
     actions: "Действия",
 
@@ -138,6 +142,7 @@ const copy = {
 
     language: "Език",
     navigation: "Служебна навигация",
+    exactDate: "Избрана дата",
   },
 
   en: {
@@ -180,13 +185,13 @@ const copy = {
     searchPlaceholder: "Name, phone, email…",
     period: "Period",
     date: "Date",
-    exactDate: "Selected date",
-    reset: "Clear filters",
 
+    reset: "Clear filters",
     guest: "Guest",
     arrival: "Date and time",
     guests: "Guests",
     zone: "Area",
+
     status: "Status",
     actions: "Actions",
 
@@ -227,6 +232,7 @@ const copy = {
 
     language: "Language",
     navigation: "Staff navigation",
+    exactDate: "Selected date",
   },
 };
 
@@ -267,15 +273,9 @@ async function getReservations(signal: AbortSignal): Promise<Reservation[]> {
     const { data, error } = await supabase
       .from("reservations")
       .select(FIELDS)
-      .order("reservation_date", {
-        ascending: true,
-      })
-      .order("reservation_time", {
-        ascending: true,
-      })
-      .order("id", {
-        ascending: true,
-      })
+      .order("reservation_date", { ascending: true })
+      .order("reservation_time", { ascending: true })
+      .order("id", { ascending: true })
       .range(from, from + batchSize - 1)
       .abortSignal(signal);
 
@@ -303,7 +303,6 @@ export default function AdminClient({ locale, adminName }: Props) {
   const intlLocale = locale === "bg" ? "bg-BG" : "en-GB";
 
   const [reservations, setReservations] = useState<Reservation[]>([]);
-
   const [today, setToday] = useState(sofiaDate);
 
   const [loading, setLoading] = useState(true);
@@ -313,19 +312,13 @@ export default function AdminClient({ locale, adminName }: Props) {
   const [notice, setNotice] = useState<"updated" | "updateFailed" | null>(null);
 
   const [search, setSearch] = useState("");
-
   const [period, setPeriod] = useState<Period>("all");
-
   const [date, setDate] = useState("");
-
   const [status, setStatus] = useState<Filter>("all");
-
   const [activeOnly, setActiveOnly] = useState(false);
 
   const [page, setPage] = useState(1);
-
   const [expanded, setExpanded] = useState<string | null>(null);
-
   const [updating, setUpdating] = useState<string | null>(null);
 
   useEffect(() => {
@@ -352,9 +345,7 @@ export default function AdminClient({ locale, adminName }: Props) {
   }, [reload]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setToday(sofiaDate());
-    }, 60_000);
+    const timer = window.setInterval(() => setToday(sofiaDate()), 60_000);
 
     return () => window.clearInterval(timer);
   }, []);
@@ -392,7 +383,6 @@ export default function AdminClient({ locale, adminName }: Props) {
       return {
         day,
         count: rows.length,
-
         guests: rows.reduce((sum, row) => sum + row.guests, 0),
       };
     });
@@ -456,7 +446,6 @@ export default function AdminClient({ locale, adminName }: Props) {
       })
       .sort((a, b) => {
         const aPast = a.reservation_date < today;
-
         const bPast = b.reservation_date < today;
 
         if (aPast !== bPast) {
@@ -541,9 +530,7 @@ export default function AdminClient({ locale, adminName }: Props) {
 
       const { data, error } = await supabase
         .from("reservations")
-        .update({
-          status: nextStatus,
-        })
+        .update({ status: nextStatus })
         .eq("id", row.id)
         .select("id,status")
         .maybeSingle();
@@ -554,12 +541,7 @@ export default function AdminClient({ locale, adminName }: Props) {
 
       setReservations((previous) =>
         previous.map((item) =>
-          item.id === row.id
-            ? {
-                ...item,
-                status: nextStatus,
-              }
-            : item,
+          item.id === row.id ? { ...item, status: nextStatus } : item,
         ),
       );
 
@@ -613,9 +595,15 @@ export default function AdminClient({ locale, adminName }: Props) {
           prefetch={false}
           aria-label={`MAZU — ${t.site}`}
         >
-          <span className={styles.brandName}>MAZU</span>
-
-          <span className={styles.brandCaption}>BAR &amp; RESTAURANT</span>
+          <Image
+            src={LOGO_URL}
+            alt="MAZU Bar Restaurant"
+            width={320}
+            height={320}
+            unoptimized
+            loading="eager"
+            className={styles.brandLogo}
+          />
         </Link>
 
         <nav className={styles.nav} aria-label={t.navigation}>
@@ -772,9 +760,7 @@ export default function AdminClient({ locale, adminName }: Props) {
                     }`}
                     disabled={!dataAvailable}
                     onClick={() => quickFilter("all", "all", day.day, true)}
-                    aria-label={`${formatDay(day.day)} — ${day.guests} ${
-                      t.guestsExpected
-                    }, ${day.count} ${t.results}`}
+                    aria-label={`${formatDay(day.day)} — ${day.guests} ${t.guestsExpected}, ${day.count} ${t.results}`}
                   >
                     <span className={styles.dayName}>
                       {day.day === today
@@ -843,7 +829,6 @@ export default function AdminClient({ locale, adminName }: Props) {
                   value={date ? "all" : period}
                   onChange={(event) => {
                     setPeriod(event.target.value as Period);
-
                     setDate("");
                     setPage(1);
                   }}

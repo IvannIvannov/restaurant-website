@@ -6,6 +6,7 @@
     --surface: #ffffff;
 
     display: grid;
+
     grid-template-columns: 220px minmax(0, 1fr);
 
     min-height: 100dvh;
@@ -50,46 +51,42 @@
     color: #f6f1e7;
 }
 
+/* =========================
+   ORIGINAL MAZU LOGO
+========================= */
+
 .brand {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+
+    align-items: center;
+    justify-content: center;
 
     width: fit-content;
 
-    margin: 0 12px 45px;
+    margin: 0 auto 30px;
 
     text-decoration: none;
 }
 
-.brandName {
-    font-family: var(--font-display), Georgia, serif;
-    font-size: 46px;
-    font-weight: 600;
-    letter-spacing: -0.075em;
-    line-height: 0.96;
-}
+.brandLogo {
+    display: block;
 
-.brandCaption {
-    margin-top: 8px;
+    width: 140px;
+    height: auto;
 
-    color: #e5d7b8;
-
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-
-    white-space: nowrap;
+    object-fit: contain;
 }
 
 .nav,
 .sidebarBottom {
     display: grid;
+
     gap: 5px;
 }
 
 .sidebarBottom {
     margin-top: auto;
+
     padding-top: 24px;
 
     border-top: 1px solid #506456;
@@ -97,6 +94,7 @@
 
 .navLink {
     display: flex;
+
     align-items: center;
 
     gap: 11px;
@@ -118,6 +116,7 @@
 
 .navLink span {
     display: inline-grid;
+
     place-items: center;
 
     width: 21px;
@@ -133,15 +132,20 @@
 }
 
 /* =========================
-   WORKSPACE / TOPBAR
+   WORKSPACE
 ========================= */
 
 .workspace {
     min-width: 0;
 }
 
+/* =========================
+   TOPBAR
+========================= */
+
 .topbar {
     display: flex;
+
     align-items: center;
     justify-content: space-between;
 
@@ -167,6 +171,7 @@
 .identity,
 .languages {
     display: flex;
+
     align-items: center;
 }
 
@@ -174,8 +179,13 @@
     gap: 22px;
 }
 
+/* =========================
+   LANGUAGE SWITCHER
+========================= */
+
 .languages {
     padding: 3px;
+
     gap: 2px;
 
     background: #f0f2ed;
@@ -205,6 +215,10 @@
     color: var(--forest);
 }
 
+/* =========================
+   ADMIN PROFILE
+========================= */
+
 .identity {
     gap: 10px;
 
@@ -213,6 +227,7 @@
 
 .avatar {
     display: grid;
+
     place-items: center;
 
     width: 37px;
@@ -268,6 +283,7 @@
 
 .heading {
     display: flex;
+
     align-items: flex-end;
     justify-content: space-between;
 
@@ -294,6 +310,7 @@
     font-weight: 750;
 
     line-height: 1.1;
+
     letter-spacing: -0.045em;
 }
 
@@ -306,6 +323,7 @@
 .pagination button,
 .detailsButton {
     display: inline-flex;
+
     align-items: center;
     justify-content: center;
 
@@ -321,14 +339,15 @@
     background: #ffffff;
     color: #304836;
 
-    font-weight: 700;
     font-size: 13px;
+    font-weight: 700;
 
     white-space: nowrap;
 }
 
 .refresh span {
     font-size: 19px;
+
     line-height: 1;
 }
 
@@ -337,15 +356,17 @@
 .pagination button:not(:disabled):hover,
 .detailsButton:hover {
     background: #edf2eb;
+
     border-color: #9baa9d;
 }
 
 /* =========================
-   STATISTICS
+   METRICS
 ========================= */
 
 .metrics {
     display: grid;
+
     grid-template-columns: repeat(4, minmax(0, 1fr));
 
     gap: 13px;
@@ -356,6 +377,7 @@
 
     display: flex;
     flex-direction: column;
+
     align-items: flex-start;
     justify-content: space-between;
 
@@ -382,25 +404,29 @@
 .metricLabel {
     font-size: 13px;
     font-weight: 700;
+
     line-height: 1.4;
 }
 
 .metric strong {
     font-size: clamp(29px, 3.3vw, 40px);
+    font-weight: 750;
+
     line-height: 1;
 
     letter-spacing: -0.04em;
-    font-weight: 750;
 
     font-variant-numeric: tabular-nums;
 }
 
 .metricHint {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
 
     width: 100%;
+
+    justify-content: space-between;
+    align-items: flex-end;
+
     gap: 5px;
 
     color: var(--muted);
@@ -456,6 +482,7 @@
 .metric.green {
     background: #2f4a36;
     border-color: #2f4a36;
+
     color: #ffffff;
 }
 
@@ -466,6 +493,7 @@
 .metric.amber {
     background: #fff8e9;
     border-color: #ecdcc0;
+
     color: #654516;
 }
 
@@ -474,7 +502,7 @@
 }
 
 /* =========================
-   WEEKLY OVERVIEW
+   PANELS
 ========================= */
 
 .weekPanel,
@@ -494,6 +522,7 @@
 .sectionHeading,
 .listHeading {
     display: flex;
+
     justify-content: space-between;
     align-items: center;
 
@@ -510,6 +539,7 @@
 
     font-size: 19px;
     font-weight: 750;
+
     letter-spacing: -0.025em;
 }
 
@@ -521,8 +551,13 @@
     font-size: 12px;
 }
 
+/* =========================
+   WEEK OVERVIEW
+========================= */
+
 .legend {
     display: inline-flex;
+
     align-items: center;
 
     gap: 7px;
@@ -545,6 +580,7 @@
 
 .weekGrid {
     display: grid;
+
     grid-template-columns: repeat(7, minmax(0, 1fr));
 
     gap: 8px;
@@ -552,6 +588,7 @@
 
 .day {
     display: flex;
+
     flex-direction: column;
     align-items: flex-start;
 
@@ -561,8 +598,8 @@
 
     padding: 12px;
 
-    border-radius: 9px;
     border: 1px solid #e4e8e1;
+    border-radius: 9px;
 
     background: #f8f9f6;
     color: var(--ink);
@@ -576,6 +613,7 @@
 
 .dayToday {
     background: #eaf0e7;
+
     border-color: #b6c8b3;
 }
 
@@ -599,6 +637,7 @@
 
     font-size: 23px;
     font-weight: 750;
+
     line-height: 1;
 
     font-variant-numeric: tabular-nums;
@@ -651,7 +690,7 @@
 }
 
 /* =========================
-   SEARCH / DATE FILTERS
+   SEARCH AND FILTERS
 ========================= */
 
 .toolbar {
@@ -682,8 +721,7 @@
     font-weight: 700;
 }
 
-.toolbar :is(input, select),
-.statusSelect {
+.toolbar :is(input, select) {
     display: block;
 
     width: 100%;
@@ -709,12 +747,9 @@
     background: transparent;
 }
 
-/* =========================
-   STATUS FILTERS
-========================= */
-
 .filters {
     display: flex;
+
     flex-wrap: wrap;
 
     gap: 7px;
@@ -726,10 +761,10 @@
 .filterActive {
     min-height: 36px;
 
+    padding: 7px 11px;
+
     border: 1px solid #e0e5df;
     border-radius: 7px;
-
-    padding: 7px 11px;
 
     background: #f6f7f4;
     color: #46564a;
@@ -745,6 +780,7 @@
 .filterActive {
     background: #354e3a;
     color: #ffffff;
+
     border-color: #354e3a;
 }
 
@@ -857,11 +893,12 @@
 }
 
 /* =========================
-   RESERVATION STATUSES
+   RESERVATION STATUS
 ========================= */
 
 .status {
     display: inline-flex;
+
     align-items: center;
 
     gap: 6px;
@@ -905,26 +942,21 @@
     color: #4b5565;
 }
 
-/* =========================
-   RESERVATION ACTIONS
-========================= */
-
 .actionCell {
     width: 170px;
 }
 
-.statusSelect {
-    min-height: 36px;
-
-    font-weight: 650;
-    font-size: 12px;
-}
+/* =========================
+   RESERVATION DETAILS
+========================= */
 
 .detailsButton {
     width: 100%;
+
     min-height: 32px;
 
     padding: 5px 8px;
+
     margin-top: 5px;
 
     border-color: transparent;
@@ -963,6 +995,7 @@
     font-size: 13px;
 
     white-space: pre-wrap;
+
     overflow-wrap: anywhere;
 }
 
@@ -972,6 +1005,7 @@
 
 .pagination {
     display: flex;
+
     align-items: center;
     justify-content: space-between;
 
@@ -999,13 +1033,15 @@
 }
 
 /* =========================
-   EMPTY / LOADING STATES
+   FEEDBACK AND EMPTY STATES
 ========================= */
 
 .empty {
     display: flex;
+
     align-items: center;
     justify-content: center;
+
     flex-direction: column;
 
     gap: 12px;
@@ -1049,12 +1085,13 @@
 
 .centerState {
     display: grid;
+
+    min-height: 100dvh;
+
     place-content: center;
     justify-items: center;
 
     gap: 15px;
-
-    min-height: 100dvh;
 
     padding: 25px;
 
@@ -1149,7 +1186,9 @@
         padding: 12px 18px;
 
         flex-direction: row;
+
         align-items: center;
+
         flex-wrap: wrap;
 
         gap: 13px;
@@ -1159,14 +1198,8 @@
         margin: 0 auto 0 0;
     }
 
-    .brandName {
-        font-size: 33px;
-    }
-
-    .brandCaption {
-        font-size: 7px;
-
-        margin-top: 4px;
+    .brandLogo {
+        width: 80px;
     }
 
     .nav,
@@ -1178,7 +1211,9 @@
 
     .sidebarBottom {
         margin: 0;
+
         padding: 0;
+
         border: 0;
     }
 
@@ -1189,9 +1224,9 @@
     }
 
     .navLink span {
-        font-size: 16px;
-
         width: 15px;
+
+        font-size: 16px;
     }
 
     .topbar {
@@ -1218,6 +1253,10 @@
         margin-right: auto;
     }
 
+    .brandLogo {
+        width: 72px;
+    }
+
     .sidebarBottom {
         margin-left: auto;
     }
@@ -1233,9 +1272,9 @@
     }
 
     .navLink {
-        font-size: 12px;
-
         min-height: 40px;
+
+        font-size: 12px;
     }
 
     .sidebarBottom .navLink {
@@ -1255,6 +1294,7 @@
 
     .topbarTitle {
         font-size: 11px;
+
         line-height: 1.35;
     }
 
@@ -1298,9 +1338,9 @@
     }
 
     .metric {
-        padding: 13px;
-
         min-height: 132px;
+
+        padding: 13px;
 
         border-radius: 10px;
     }
@@ -1321,6 +1361,7 @@
 
     .sectionHeading {
         align-items: flex-start;
+
         flex-wrap: wrap;
 
         gap: 9px;
@@ -1338,9 +1379,9 @@
     }
 
     .day {
-        padding: 9px;
-
         min-height: 94px;
+
+        padding: 9px;
     }
 
     .dayDate {
@@ -1356,9 +1397,9 @@
     }
 
     .listHeading {
-        padding: 17px 13px 13px;
-
         align-items: baseline;
+
+        padding: 17px 13px 13px;
     }
 
     .resultCount {
@@ -1374,8 +1415,7 @@
     }
 
     .toolbar input,
-    .toolbar select,
-    .statusSelect {
+    .toolbar select {
         font-size: 16px;
     }
 
@@ -1395,8 +1435,6 @@
     .filterActive {
         min-height: 40px;
     }
-
-    /* TABLE TO MOBILE CARDS */
 
     .tableWrap {
         overflow: visible;
@@ -1500,10 +1538,6 @@
         border: 1px solid var(--line);
     }
 
-    .statusSelect {
-        min-height: 44px;
-    }
-
     .table .detailRow {
         display: block;
 
@@ -1513,6 +1547,7 @@
 
         border: 1px solid var(--line);
         border-top: 0;
+
         border-radius: 0 0 10px 10px;
     }
 
@@ -1520,6 +1555,7 @@
         display: block;
 
         padding: 0;
+
         border: 0;
     }
 
