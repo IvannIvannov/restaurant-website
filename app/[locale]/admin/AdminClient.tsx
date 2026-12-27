@@ -5,6 +5,8 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 
 import { createClient } from "../../../lib/supabase/client";
 
+import AdminStatusSelect from "./AdminStatusSelect";
+
 import styles from "./admin.module.css";
 
 type Locale = "bg" | "en";
@@ -301,6 +303,7 @@ export default function AdminClient({ locale, adminName }: Props) {
   const intlLocale = locale === "bg" ? "bg-BG" : "en-GB";
 
   const [reservations, setReservations] = useState<Reservation[]>([]);
+
   const [today, setToday] = useState(sofiaDate);
 
   const [loading, setLoading] = useState(true);
@@ -310,13 +313,19 @@ export default function AdminClient({ locale, adminName }: Props) {
   const [notice, setNotice] = useState<"updated" | "updateFailed" | null>(null);
 
   const [search, setSearch] = useState("");
+
   const [period, setPeriod] = useState<Period>("all");
+
   const [date, setDate] = useState("");
+
   const [status, setStatus] = useState<Filter>("all");
+
   const [activeOnly, setActiveOnly] = useState(false);
 
   const [page, setPage] = useState(1);
+
   const [expanded, setExpanded] = useState<string | null>(null);
+
   const [updating, setUpdating] = useState<string | null>(null);
 
   useEffect(() => {
@@ -375,22 +384,18 @@ export default function AdminClient({ locale, adminName }: Props) {
 
     const todayRows = active.filter((row) => row.reservation_date === today);
 
-    const days = Array.from(
-      {
-        length: 7,
-      },
-      (_, index) => {
-        const day = addDays(today, index);
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const day = addDays(today, index);
 
-        const rows = active.filter((row) => row.reservation_date === day);
+      const rows = active.filter((row) => row.reservation_date === day);
 
-        return {
-          day,
-          count: rows.length,
-          guests: rows.reduce((sum, row) => sum + row.guests, 0),
-        };
-      },
-    );
+      return {
+        day,
+        count: rows.length,
+
+        guests: rows.reduce((sum, row) => sum + row.guests, 0),
+      };
+    });
 
     return {
       todayBookings: todayRows.length,
@@ -451,6 +456,7 @@ export default function AdminClient({ locale, adminName }: Props) {
       })
       .sort((a, b) => {
         const aPast = a.reservation_date < today;
+
         const bPast = b.reservation_date < today;
 
         if (aPast !== bPast) {
@@ -766,7 +772,9 @@ export default function AdminClient({ locale, adminName }: Props) {
                     }`}
                     disabled={!dataAvailable}
                     onClick={() => quickFilter("all", "all", day.day, true)}
-                    aria-label={`${formatDay(day.day)} — ${day.guests} ${t.guestsExpected}, ${day.count} ${t.results}`}
+                    aria-label={`${formatDay(day.day)} — ${day.guests} ${
+                      t.guestsExpected
+                    }, ${day.count} ${t.results}`}
                   >
                     <span className={styles.dayName}>
                       {day.day === today
@@ -835,6 +843,7 @@ export default function AdminClient({ locale, adminName }: Props) {
                   value={date ? "all" : period}
                   onChange={(event) => {
                     setPeriod(event.target.value as Period);
+
                     setDate("");
                     setPage(1);
                   }}
@@ -1050,34 +1059,15 @@ export default function AdminClient({ locale, adminName }: Props) {
                               </td>
 
                               <td className={styles.actionCell}>
-                                <select
-                                  className={styles.statusSelect}
-                                  aria-label={`${t.changeStatus} — ${row.guest_name}`}
+                                <AdminStatusSelect
                                   value={row.status}
+                                  labels={t}
+                                  label={`${t.changeStatus} — ${row.guest_name}`}
                                   disabled={updating !== null}
-                                  onChange={(event) =>
-                                    void updateStatus(
-                                      row,
-                                      event.target.value as ReservationStatus,
-                                    )
+                                  onChange={(nextStatus) =>
+                                    void updateStatus(row, nextStatus)
                                   }
-                                >
-                                  <option value="pending" disabled>
-                                    {t.pending}
-                                  </option>
-
-                                  <option value="confirmed">
-                                    {t.confirmed}
-                                  </option>
-
-                                  <option value="cancelled">
-                                    {t.cancelled}
-                                  </option>
-
-                                  <option value="completed">
-                                    {t.completed}
-                                  </option>
-                                </select>
+                                />
 
                                 <button
                                   type="button"
