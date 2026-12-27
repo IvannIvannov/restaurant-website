@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { Fragment, useEffect, useMemo, useState } from "react";
 
 import { createClient } from "../../../lib/supabase/client";
 
@@ -28,27 +27,77 @@ type Reservation = {
 
 type Filter = "all" | ReservationStatus;
 
-const translations = {
+type Period = "today" | "upcoming" | "past" | "all";
+
+type Props = {
+  locale: Locale;
+  adminName: string;
+};
+
+const PAGE_SIZE = 12;
+
+const STATUSES: ReservationStatus[] = [
+  "pending",
+  "confirmed",
+  "cancelled",
+  "completed",
+];
+
+const PERIODS: Period[] = ["today", "upcoming", "past", "all"];
+
+const FIELDS =
+  "id,reservation_date,reservation_time,guests,seating_preference,guest_name,phone,email,note,status,created_at";
+
+const copy = {
   bg: {
-    home: "Начало",
+    workspace: "Управление на ресторанта",
+    title: "Резервации",
+    overview: "Обзор",
+    list: "Всички резервации",
+    site: "Към сайта",
     account: "Моят профил",
+    admin: "Администратор",
 
-    title: "Администрация",
-    subtitle: "Управление на резервациите.",
-
+    today: "Днес",
+    upcoming: "Предстоящи",
+    past: "Минали",
     all: "Всички",
+
     pending: "Чакащи",
     confirmed: "Потвърдени",
     cancelled: "Отказани",
     completed: "Завършени",
 
+    todayBookings: "Активни резервации днес",
+    todayGuests: "Очаквани гости днес",
+    pendingBookings: "Чакащи потвърждение",
+    futureBookings: "Предстоящи резервации",
+
+    active: "Чакащи и потвърдени",
+    allDates: "Всички дати",
+    nextDays: "След днес",
+
+    week: "Следващите 7 дни",
+    guestsExpected: "Очаквани гости",
+    weekHelp: "Избери ден, за да видиш резервациите.",
+
+    refresh: "Обнови",
+    refreshing: "Обновяване…",
+    loading: "Зареждане на резервациите…",
+
+    search: "Търсене",
+    searchPlaceholder: "Име, телефон, имейл…",
+    period: "Период",
     date: "Дата",
-    time: "Час",
+    exactDate: "Избрана дата",
+    reset: "Изчисти филтрите",
+
+    guest: "Клиент",
+    arrival: "Дата и час",
     guests: "Гости",
-    seating: "Зона",
-    contact: "Контакт",
-    note: "Бележка",
+    zone: "Зона",
     status: "Статус",
+    actions: "Действия",
 
     inside: "Вътре",
     outside: "Вън",
@@ -57,38 +106,87 @@ const translations = {
     confirm: "Потвърди",
     cancel: "Откажи",
     complete: "Завърши",
+    changeStatus: "Промени статус",
 
-    empty: "Няма резервации в тази категория.",
+    details: "Детайли",
+    hasNote: "С бележка",
+    hideDetails: "Скрий детайлите",
+    note: "Бележка",
+    noNote: "Няма бележка",
 
-    loading: "Зареждане на резервациите...",
+    created: "Създадена на",
+    contact: "Контакт",
+    noContact: "Няма контакт",
 
-    forbidden: "Нямаш достъп до административния панел.",
+    empty: "Няма резервации по тези критерии.",
 
-    error: "Възникна проблем при зареждането на резервациите.",
+    failed: "Не успяхме да заредим резервациите. Опитай отново.",
 
-    updateError: "Неуспешна промяна на статуса.",
+    updateFailed: "Статусът не е променен. Провери достъпа и опитай отново.",
+
+    updated: "Статусът е обновен.",
+
+    confirmCancel: "Сигурен ли си, че искаш да откажеш тази резервация?",
+
+    previous: "Назад",
+    next: "Напред",
+    results: "резервации",
+    page: "Страница",
+    of: "от",
+
+    language: "Език",
+    navigation: "Служебна навигация",
   },
 
   en: {
-    home: "Home",
+    workspace: "Restaurant management",
+    title: "Reservations",
+    overview: "Overview",
+    list: "All reservations",
+    site: "View website",
     account: "My account",
+    admin: "Administrator",
 
-    title: "Administration",
-    subtitle: "Reservation management.",
-
+    today: "Today",
+    upcoming: "Upcoming",
+    past: "Past",
     all: "All",
+
     pending: "Pending",
     confirmed: "Confirmed",
     cancelled: "Cancelled",
     completed: "Completed",
 
+    todayBookings: "Active bookings today",
+    todayGuests: "Expected guests today",
+    pendingBookings: "Awaiting confirmation",
+    futureBookings: "Upcoming bookings",
+
+    active: "Pending and confirmed",
+    allDates: "All dates",
+    nextDays: "After today",
+
+    week: "Next 7 days",
+    guestsExpected: "Expected guests",
+    weekHelp: "Select a day to view its reservations.",
+
+    refresh: "Refresh",
+    refreshing: "Refreshing…",
+    loading: "Loading reservations…",
+
+    search: "Search",
+    searchPlaceholder: "Name, phone, email…",
+    period: "Period",
     date: "Date",
-    time: "Time",
+    exactDate: "Selected date",
+    reset: "Clear filters",
+
+    guest: "Guest",
+    arrival: "Date and time",
     guests: "Guests",
-    seating: "Seating",
-    contact: "Contact",
-    note: "Note",
+    zone: "Area",
     status: "Status",
+    actions: "Actions",
 
     inside: "Inside",
     outside: "Outside",
@@ -97,377 +195,969 @@ const translations = {
     confirm: "Confirm",
     cancel: "Cancel",
     complete: "Complete",
+    changeStatus: "Change status",
 
-    empty: "There are no reservations in this category.",
+    details: "Details",
+    hasNote: "Has note",
+    hideDetails: "Hide details",
+    note: "Note",
+    noNote: "No note",
 
-    loading: "Loading reservations...",
+    created: "Created on",
+    contact: "Contact",
+    noContact: "No contact",
 
-    forbidden: "You do not have access to the admin panel.",
+    empty: "No reservations match these filters.",
 
-    error: "Something went wrong while loading reservations.",
+    failed: "Could not load reservations. Please try again.",
 
-    updateError: "Unable to update reservation status.",
+    updateFailed: "Status was not changed. Check access and try again.",
+
+    updated: "Status updated.",
+
+    confirmCancel: "Are you sure you want to cancel this reservation?",
+
+    previous: "Previous",
+    next: "Next",
+    results: "reservations",
+    page: "Page",
+    of: "of",
+
+    language: "Language",
+    navigation: "Staff navigation",
   },
 };
 
-export default function AdminClient() {
-  const params = useParams();
-  const router = useRouter();
+function sofiaDate(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Sofia",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
 
-  const locale: Locale = params.locale === "en" ? "en" : "bg";
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
 
-  const t = translations[locale];
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
 
-  const [reservations, setReservations] = useState<Reservation[]>([]);
+function addDays(date: string, days: number) {
+  const value = new Date(`${date}T00:00:00Z`);
 
-  const [filter, setFilter] = useState<Filter>("all");
+  value.setUTCDate(value.getUTCDate() + days);
 
-  const [loading, setLoading] = useState(true);
+  return value.toISOString().slice(0, 10);
+}
 
-  const [forbidden, setForbidden] = useState(false);
+function isActive(reservation: Reservation) {
+  return reservation.status === "pending" || reservation.status === "confirmed";
+}
 
-  const [error, setError] = useState("");
+async function getReservations(signal: AbortSignal): Promise<Reservation[]> {
+  const supabase = createClient();
 
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const reservations: Reservation[] = [];
 
-  useEffect(() => {
-    const loadAdmin = async () => {
-      try {
-        const supabase = createClient();
+  const batchSize = 500;
 
-        const {
-          data: { user },
-          error: userError,
-        } = await supabase.auth.getUser();
+  for (let from = 0; ; from += batchSize) {
+    const { data, error } = await supabase
+      .from("reservations")
+      .select(FIELDS)
+      .order("reservation_date", {
+        ascending: true,
+      })
+      .order("reservation_time", {
+        ascending: true,
+      })
+      .order("id", {
+        ascending: true,
+      })
+      .range(from, from + batchSize - 1)
+      .abortSignal(signal);
 
-        if (userError || !user) {
-          router.replace(`/${locale}/login`);
-
-          return;
-        }
-
-        const { data: profile, error: profileError } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", user.id)
-          .single();
-
-        if (profileError || profile?.role !== "admin") {
-          setForbidden(true);
-          return;
-        }
-
-        const { data, error: reservationsError } = await supabase
-          .from("reservations")
-          .select(
-            `
-            id,
-            reservation_date,
-            reservation_time,
-            guests,
-            seating_preference,
-            guest_name,
-            phone,
-            email,
-            note,
-            status,
-            created_at
-            `,
-          )
-          .order("reservation_date", {
-            ascending: true,
-          })
-          .order("reservation_time", {
-            ascending: true,
-          });
-
-        if (reservationsError) {
-          console.error(reservationsError);
-
-          setError(t.error);
-          return;
-        }
-
-        setReservations(data ?? []);
-      } catch (caughtError) {
-        console.error(caughtError);
-
-        setError(t.error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadAdmin();
-  }, [locale, router, t.error]);
-
-  const filteredReservations = useMemo(() => {
-    if (filter === "all") {
-      return reservations;
+    if (error) {
+      throw error;
     }
 
-    return reservations.filter((reservation) => reservation.status === filter);
-  }, [filter, reservations]);
+    if (signal.aborted) {
+      return [];
+    }
 
-  const updateStatus = async (id: string, status: ReservationStatus) => {
-    setUpdatingId(id);
-    setError("");
+    const batch = (data ?? []) as Reservation[];
+
+    reservations.push(...batch);
+
+    if (batch.length < batchSize) {
+      return reservations;
+    }
+  }
+}
+
+export default function AdminClient({ locale, adminName }: Props) {
+  const t = copy[locale];
+
+  const intlLocale = locale === "bg" ? "bg-BG" : "en-GB";
+
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [today, setToday] = useState(sofiaDate);
+
+  const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
+  const [loadError, setLoadError] = useState(false);
+
+  const [notice, setNotice] = useState<"updated" | "updateFailed" | null>(null);
+
+  const [search, setSearch] = useState("");
+  const [period, setPeriod] = useState<Period>("all");
+  const [date, setDate] = useState("");
+  const [status, setStatus] = useState<Filter>("all");
+  const [activeOnly, setActiveOnly] = useState(false);
+
+  const [page, setPage] = useState(1);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [updating, setUpdating] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void getReservations(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setReservations(data);
+          setLoadError(false);
+          setLoading(false);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          console.error("Reservation load failed", error);
+
+          setLoadError(true);
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [reload]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setToday(sofiaDate());
+    }, 60_000);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const formatDay = (
+    value: string,
+    options: Intl.DateTimeFormatOptions = {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    },
+  ) =>
+    new Intl.DateTimeFormat(intlLocale, {
+      ...options,
+      timeZone: "UTC",
+    }).format(new Date(`${value}T00:00:00Z`));
+
+  const formatCreated = (value: string) =>
+    new Intl.DateTimeFormat(intlLocale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Europe/Sofia",
+    }).format(new Date(value));
+
+  const stats = useMemo(() => {
+    const active = reservations.filter(isActive);
+
+    const todayRows = active.filter((row) => row.reservation_date === today);
+
+    const days = Array.from(
+      {
+        length: 7,
+      },
+      (_, index) => {
+        const day = addDays(today, index);
+
+        const rows = active.filter((row) => row.reservation_date === day);
+
+        return {
+          day,
+          count: rows.length,
+          guests: rows.reduce((sum, row) => sum + row.guests, 0),
+        };
+      },
+    );
+
+    return {
+      todayBookings: todayRows.length,
+
+      todayGuests: todayRows.reduce((sum, row) => sum + row.guests, 0),
+
+      pending: reservations.filter((row) => row.status === "pending").length,
+
+      upcoming: active.filter((row) => row.reservation_date > today).length,
+
+      days,
+    };
+  }, [reservations, today]);
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+
+    const digits = term.replace(/\D/g, "");
+
+    return reservations
+      .filter((row) => {
+        if (date && row.reservation_date !== date) {
+          return false;
+        }
+
+        if (!date && period === "today" && row.reservation_date !== today) {
+          return false;
+        }
+
+        if (!date && period === "upcoming" && row.reservation_date <= today) {
+          return false;
+        }
+
+        if (!date && period === "past" && row.reservation_date >= today) {
+          return false;
+        }
+
+        if (activeOnly && !isActive(row)) {
+          return false;
+        }
+
+        if (status !== "all" && row.status !== status) {
+          return false;
+        }
+
+        if (!term) {
+          return true;
+        }
+
+        return (
+          [row.guest_name, row.email, row.phone, row.note ?? ""].some((value) =>
+            value.toLocaleLowerCase().includes(term),
+          ) ||
+          (digits.length >= 3 &&
+            /^[+\d\s().-]+$/.test(term) &&
+            row.phone.replace(/\D/g, "").includes(digits))
+        );
+      })
+      .sort((a, b) => {
+        const aPast = a.reservation_date < today;
+        const bPast = b.reservation_date < today;
+
+        if (aPast !== bPast) {
+          return aPast ? 1 : -1;
+        }
+
+        const dayOrder = a.reservation_date.localeCompare(b.reservation_date);
+
+        if (dayOrder) {
+          return aPast ? -dayOrder : dayOrder;
+        }
+
+        return a.reservation_time.localeCompare(b.reservation_time);
+      });
+  }, [reservations, date, period, today, activeOnly, status, search]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+
+  const currentPage = Math.min(page, pageCount);
+
+  const visible = filtered.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+
+  const peakGuests = Math.max(1, ...stats.days.map((day) => day.guests));
+
+  const dataAvailable = !loading && !loadError;
+
+  function resetFilters() {
+    setSearch("");
+    setDate("");
+    setPeriod("all");
+    setStatus("all");
+    setActiveOnly(false);
+    setPage(1);
+    setExpanded(null);
+  }
+
+  function quickFilter(
+    nextPeriod: Period,
+    nextStatus: Filter = "all",
+    specificDate = "",
+    onlyActive = false,
+  ) {
+    setSearch("");
+    setDate(specificDate);
+    setPeriod(nextPeriod);
+    setStatus(nextStatus);
+    setActiveOnly(onlyActive);
+    setPage(1);
+    setExpanded(null);
+
+    document.getElementById("reservations")?.scrollIntoView({
+      block: "start",
+      behavior: "instant",
+    });
+  }
+
+  function refresh() {
+    setLoading(true);
+    setLoadError(false);
+    setNotice(null);
+
+    setReload((value) => value + 1);
+  }
+
+  async function updateStatus(row: Reservation, nextStatus: ReservationStatus) {
+    if (updating || nextStatus === row.status) {
+      return;
+    }
+
+    if (nextStatus === "cancelled" && !window.confirm(t.confirmCancel)) {
+      return;
+    }
+
+    setUpdating(row.id);
+    setNotice(null);
 
     try {
       const supabase = createClient();
 
-      const { error: updateError } = await supabase
+      const { data, error } = await supabase
         .from("reservations")
         .update({
-          status,
+          status: nextStatus,
         })
-        .eq("id", id);
+        .eq("id", row.id)
+        .select("id,status")
+        .maybeSingle();
 
-      if (updateError) {
-        console.error(updateError);
-
-        setError(t.updateError);
-
-        return;
+      if (error || !data || data.status !== nextStatus) {
+        throw error ?? new Error("No updated reservation returned");
       }
 
-      setReservations((current) =>
-        current.map((reservation) =>
-          reservation.id === id
+      setReservations((previous) =>
+        previous.map((item) =>
+          item.id === row.id
             ? {
-                ...reservation,
-                status,
+                ...item,
+                status: nextStatus,
               }
-            : reservation,
+            : item,
         ),
       );
+
+      setNotice("updated");
+    } catch (error) {
+      console.error("Reservation update failed", error);
+
+      setNotice("updateFailed");
     } finally {
-      setUpdatingId(null);
+      setUpdating(null);
     }
-  };
-
-  const getSeatingLabel = (seating: Reservation["seating_preference"]) => {
-    if (seating === "inside") {
-      return t.inside;
-    }
-
-    if (seating === "outside") {
-      return t.outside;
-    }
-
-    return t.none;
-  };
-
-  const getStatusLabel = (status: ReservationStatus) => {
-    if (status === "confirmed") {
-      return t.confirmed;
-    }
-
-    if (status === "cancelled") {
-      return t.cancelled;
-    }
-
-    if (status === "completed") {
-      return t.completed;
-    }
-
-    return t.pending;
-  };
-
-  if (loading) {
-    return (
-      <main className={styles.main}>
-        <div className={styles.centerState}>{t.loading}</div>
-      </main>
-    );
   }
 
-  if (forbidden) {
-    return (
-      <main className={styles.main}>
-        <div className={styles.centerState}>
-          <p>{t.forbidden}</p>
-
-          <Link href={`/${locale}`}>← {t.home}</Link>
-        </div>
-      </main>
-    );
-  }
+  const metricCards = [
+    {
+      label: t.todayBookings,
+      value: stats.todayBookings,
+      hint: t.active,
+      tone: "green",
+      onClick: () => quickFilter("today", "all", "", true),
+    },
+    {
+      label: t.todayGuests,
+      value: stats.todayGuests,
+      hint: t.active,
+      tone: "neutral",
+      onClick: () => quickFilter("today", "all", "", true),
+    },
+    {
+      label: t.pendingBookings,
+      value: stats.pending,
+      hint: t.allDates,
+      tone: "amber",
+      onClick: () => quickFilter("all", "pending"),
+    },
+    {
+      label: t.futureBookings,
+      value: stats.upcoming,
+      hint: t.nextDays,
+      tone: "neutral",
+      onClick: () => quickFilter("upcoming", "all", "", true),
+    },
+  ];
 
   return (
     <main className={styles.main}>
-      <header className={styles.header}>
-        <Link href={`/${locale}`} className={styles.homeLink}>
-          ← {t.home}
+      <aside className={styles.sidebar}>
+        <Link
+          href={`/${locale}`}
+          className={styles.brand}
+          prefetch={false}
+          aria-label={`MAZU — ${t.site}`}
+        >
+          <span className={styles.brandName}>MAZU</span>
+
+          <span className={styles.brandCaption}>BAR &amp; RESTAURANT</span>
         </Link>
 
-        <div className={styles.headerRight}>
-          <Link href={`/${locale}/account`} className={styles.accountLink}>
+        <nav className={styles.nav} aria-label={t.navigation}>
+          <a href="#overview" className={styles.navLink}>
+            <span aria-hidden="true">▦</span>
+
+            {t.overview}
+          </a>
+
+          <a
+            href="#reservations"
+            className={`${styles.navLink} ${styles.navActive}`}
+          >
+            <span aria-hidden="true">☷</span>
+
+            {t.title}
+          </a>
+        </nav>
+
+        <div className={styles.sidebarBottom}>
+          <Link
+            className={styles.navLink}
+            href={`/${locale}/account`}
+            prefetch={false}
+          >
+            <span aria-hidden="true">○</span>
+
             {t.account}
           </Link>
 
-          <div className={styles.languageSwitcher}>
-            <Link
-              href="/bg/admin"
-              className={locale === "bg" ? styles.activeLanguage : ""}
-            >
-              BG
-            </Link>
+          <Link className={styles.navLink} href={`/${locale}`} prefetch={false}>
+            <span className={styles.externalMark} aria-hidden="true" />
 
-            <span>/</span>
+            {t.site}
+          </Link>
+        </div>
+      </aside>
+
+      <div className={styles.workspace}>
+        <header className={styles.topbar}>
+          <div className={styles.topbarTitle}>{t.workspace}</div>
+
+          <div className={styles.topbarActions}>
+            <nav className={styles.languages} aria-label={t.language}>
+              <Link
+                href="/bg/admin"
+                aria-current={locale === "bg" ? "page" : undefined}
+              >
+                BG
+              </Link>
+
+              <Link
+                href="/en/admin"
+                aria-current={locale === "en" ? "page" : undefined}
+              >
+                EN
+              </Link>
+            </nav>
 
             <Link
-              href="/en/admin"
-              className={locale === "en" ? styles.activeLanguage : ""}
+              href={`/${locale}/account`}
+              className={styles.identity}
+              prefetch={false}
             >
-              EN
+              <span className={styles.avatar} aria-hidden="true">
+                {(adminName.trim()[0] || "M").toUpperCase()}
+              </span>
+
+              <span className={styles.identityText}>
+                <strong>{adminName || t.admin}</strong>
+
+                <small>{t.admin}</small>
+              </span>
             </Link>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <div className={styles.container}>
-        <div className={styles.heading}>
-          <div>
-            <h1>{t.title}</h1>
+        <div className={styles.content}>
+          <section
+            id="overview"
+            className={styles.overview}
+            aria-label={t.overview}
+          >
+            <div className={styles.heading}>
+              <div>
+                <p className={styles.currentDate}>
+                  {formatDay(today, {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </p>
 
-            <p>{t.subtitle}</p>
-          </div>
+                <h1>{t.title}</h1>
+              </div>
 
-          <span className={styles.total}>{reservations.length}</span>
-        </div>
+              <button
+                type="button"
+                className={styles.refresh}
+                onClick={refresh}
+                disabled={loading || updating !== null}
+              >
+                <span aria-hidden="true">↻</span>
 
-        <div className={styles.filters}>
-          {[
-            {
-              value: "all",
-              label: t.all,
-            },
-            {
-              value: "pending",
-              label: t.pending,
-            },
-            {
-              value: "confirmed",
-              label: t.confirmed,
-            },
-            {
-              value: "cancelled",
-              label: t.cancelled,
-            },
-            {
-              value: "completed",
-              label: t.completed,
-            },
-          ].map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              className={
-                filter === item.value
-                  ? styles.filterActive
-                  : styles.filterButton
-              }
-              onClick={() => setFilter(item.value as Filter)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+                {loading ? t.refreshing : t.refresh}
+              </button>
+            </div>
 
-        {error && <p className={styles.error}>{error}</p>}
+            <div className={styles.metrics}>
+              {metricCards.map((metric) => (
+                <button
+                  key={metric.label}
+                  type="button"
+                  className={`${styles.metric} ${styles[metric.tone]}`}
+                  onClick={metric.onClick}
+                  disabled={!dataAvailable}
+                >
+                  <span className={styles.metricLabel}>{metric.label}</span>
 
-        {filteredReservations.length === 0 ? (
-          <div className={styles.empty}>{t.empty}</div>
-        ) : (
-          <div className={styles.list}>
-            {filteredReservations.map((reservation) => (
-              <article key={reservation.id} className={styles.reservation}>
-                <div className={styles.reservationTop}>
-                  <div>
-                    <strong className={styles.guestName}>
-                      {reservation.guest_name}
-                    </strong>
+                  <strong>{dataAvailable ? metric.value : "—"}</strong>
 
-                    <p className={styles.contact}>
-                      {reservation.phone} · {reservation.email}
-                    </p>
-                  </div>
+                  <span className={styles.metricHint}>
+                    {metric.hint}
 
-                  <span
-                    className={`${styles.status} ${
-                      styles[`status_${reservation.status}`]
-                    }`}
-                  >
-                    {getStatusLabel(reservation.status)}
+                    <span className={styles.metricArrow} aria-hidden="true" />
                   </span>
+                </button>
+              ))}
+            </div>
+
+            <section className={styles.weekPanel} aria-labelledby="week-title">
+              <div className={styles.sectionHeading}>
+                <div>
+                  <h2 id="week-title">{t.week}</h2>
+
+                  <p>{t.weekHelp}</p>
                 </div>
 
-                <div className={styles.details}>
-                  <div>
-                    <span>{t.date}</span>
+                <span className={styles.legend}>
+                  <i aria-hidden="true" />
 
-                    <strong>{reservation.reservation_date}</strong>
-                  </div>
+                  {t.guestsExpected}
+                </span>
+              </div>
 
-                  <div>
-                    <span>{t.time}</span>
+              <div className={styles.weekGrid}>
+                {stats.days.map((day) => (
+                  <button
+                    key={day.day}
+                    type="button"
+                    className={`${styles.day} ${
+                      day.day === today ? styles.dayToday : ""
+                    }`}
+                    disabled={!dataAvailable}
+                    onClick={() => quickFilter("all", "all", day.day, true)}
+                    aria-label={`${formatDay(day.day)} — ${day.guests} ${t.guestsExpected}, ${day.count} ${t.results}`}
+                  >
+                    <span className={styles.dayName}>
+                      {day.day === today
+                        ? t.today
+                        : formatDay(day.day, {
+                            weekday: "short",
+                          })}
+                    </span>
 
-                    <strong>{reservation.reservation_time.slice(0, 5)}</strong>
-                  </div>
+                    <span className={styles.dayDate}>
+                      {formatDay(day.day, {
+                        day: "numeric",
+                        month: "short",
+                      })}
+                    </span>
 
-                  <div>
-                    <span>{t.guests}</span>
+                    <strong>{dataAvailable ? day.guests : "—"}</strong>
 
-                    <strong>{reservation.guests}</strong>
-                  </div>
+                    <span className={styles.barTrack}>
+                      <span
+                        style={{
+                          width: `${
+                            dataAvailable ? (day.guests / peakGuests) * 100 : 0
+                          }%`,
+                        }}
+                      />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </section>
 
-                  <div>
-                    <span>{t.seating}</span>
+          <section
+            id="reservations"
+            className={styles.reservationPanel}
+            aria-labelledby="reservations-title"
+          >
+            <div className={styles.listHeading}>
+              <h2 id="reservations-title">{t.list}</h2>
 
-                    <strong>
-                      {getSeatingLabel(reservation.seating_preference)}
-                    </strong>
-                  </div>
+              <span className={styles.resultCount} aria-live="polite">
+                {dataAvailable ? filtered.length : "—"} {t.results}
+              </span>
+            </div>
+
+            <div className={styles.toolbar}>
+              <label className={styles.searchField}>
+                <span>{t.search}</span>
+
+                <input
+                  type="search"
+                  value={search}
+                  placeholder={t.searchPlaceholder}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+
+              <label>
+                <span>{t.period}</span>
+
+                <select
+                  value={date ? "all" : period}
+                  onChange={(event) => {
+                    setPeriod(event.target.value as Period);
+                    setDate("");
+                    setPage(1);
+                  }}
+                >
+                  {PERIODS.map((item) => (
+                    <option key={item} value={item}>
+                      {t[item]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                <span>{t.exactDate}</span>
+
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(event) => {
+                    setDate(event.target.value);
+                    setPeriod("all");
+                    setPage(1);
+                  }}
+                />
+              </label>
+
+              <button
+                type="button"
+                className={styles.clear}
+                onClick={resetFilters}
+              >
+                {t.reset}
+              </button>
+            </div>
+
+            <div className={styles.filters} aria-label={t.status}>
+              {(["all", ...STATUSES] as Filter[]).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={
+                    status === item && !activeOnly
+                      ? styles.filterActive
+                      : styles.filter
+                  }
+                  aria-pressed={status === item && !activeOnly}
+                  onClick={() => {
+                    setStatus(item);
+                    setActiveOnly(false);
+                    setPage(1);
+                  }}
+                >
+                  {t[item]}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className={activeOnly ? styles.filterActive : styles.filter}
+                aria-pressed={activeOnly}
+                onClick={() => {
+                  setStatus("all");
+                  setActiveOnly((value) => !value);
+                  setPage(1);
+                }}
+              >
+                {t.active}
+              </button>
+            </div>
+
+            {notice && (
+              <p
+                role={notice === "updateFailed" ? "alert" : "status"}
+                className={
+                  notice === "updateFailed" ? styles.error : styles.success
+                }
+              >
+                {t[notice]}
+              </p>
+            )}
+
+            {loading ? (
+              <div className={styles.empty} role="status">
+                {t.loading}
+              </div>
+            ) : loadError ? (
+              <div className={styles.empty} role="alert">
+                <p>{t.failed}</p>
+
+                <button
+                  type="button"
+                  className={styles.refresh}
+                  onClick={refresh}
+                >
+                  {t.refresh}
+                </button>
+              </div>
+            ) : visible.length === 0 ? (
+              <div className={styles.empty}>
+                {t.empty}
+
+                <button
+                  type="button"
+                  className={styles.clear}
+                  onClick={resetFilters}
+                >
+                  {t.reset}
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className={styles.tableWrap}>
+                  <table className={styles.table} aria-label={t.list}>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t.guest}</th>
+
+                        <th scope="col">{t.arrival}</th>
+
+                        <th scope="col">
+                          {t.guests} / {t.zone}
+                        </th>
+
+                        <th scope="col">{t.status}</th>
+
+                        <th scope="col">{t.actions}</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {visible.map((row) => {
+                        const isExpanded = expanded === row.id;
+
+                        const detailId = `details-${row.id}`;
+
+                        return (
+                          <Fragment key={row.id}>
+                            <tr
+                              className={`${styles.bookingRow} ${
+                                isExpanded ? styles.expandedRow : ""
+                              }`}
+                            >
+                              <td className={styles.customerCell}>
+                                <strong>{row.guest_name}</strong>
+
+                                {row.phone && (
+                                  <a
+                                    href={`tel:${row.phone.replace(
+                                      /[^+\d]/g,
+                                      "",
+                                    )}`}
+                                  >
+                                    {row.phone}
+                                  </a>
+                                )}
+
+                                {row.email && (
+                                  <a href={`mailto:${row.email}`}>
+                                    {row.email}
+                                  </a>
+                                )}
+
+                                {!row.phone && !row.email && (
+                                  <small>{t.noContact}</small>
+                                )}
+
+                                {row.note && (
+                                  <span className={styles.noteFlag}>
+                                    {t.hasNote}
+                                  </span>
+                                )}
+                              </td>
+
+                              <td>
+                                <span className={styles.mobileLabel}>
+                                  {t.arrival}
+                                </span>
+
+                                <strong>
+                                  {row.reservation_time.slice(0, 5)}
+                                </strong>
+
+                                <small>{formatDay(row.reservation_date)}</small>
+                              </td>
+
+                              <td>
+                                <span className={styles.mobileLabel}>
+                                  {t.guests} / {t.zone}
+                                </span>
+
+                                <strong>
+                                  {row.guests}{" "}
+                                  {t.guests.toLocaleLowerCase(intlLocale)}
+                                </strong>
+
+                                <small>{t[row.seating_preference]}</small>
+                              </td>
+
+                              <td>
+                                <span className={styles.mobileLabel}>
+                                  {t.status}
+                                </span>
+
+                                <span
+                                  className={`${styles.status} ${
+                                    styles[`status_${row.status}`]
+                                  }`}
+                                >
+                                  <i aria-hidden="true" />
+
+                                  {t[row.status]}
+                                </span>
+                              </td>
+
+                              <td className={styles.actionCell}>
+                                <select
+                                  className={styles.statusSelect}
+                                  aria-label={`${t.changeStatus} — ${row.guest_name}`}
+                                  value={row.status}
+                                  disabled={updating !== null}
+                                  onChange={(event) =>
+                                    void updateStatus(
+                                      row,
+                                      event.target.value as ReservationStatus,
+                                    )
+                                  }
+                                >
+                                  <option value="pending" disabled>
+                                    {t.pending}
+                                  </option>
+
+                                  <option value="confirmed">
+                                    {t.confirmed}
+                                  </option>
+
+                                  <option value="cancelled">
+                                    {t.cancelled}
+                                  </option>
+
+                                  <option value="completed">
+                                    {t.completed}
+                                  </option>
+                                </select>
+
+                                <button
+                                  type="button"
+                                  className={styles.detailsButton}
+                                  aria-expanded={isExpanded}
+                                  aria-controls={
+                                    isExpanded ? detailId : undefined
+                                  }
+                                  onClick={() =>
+                                    setExpanded(isExpanded ? null : row.id)
+                                  }
+                                >
+                                  {isExpanded ? t.hideDetails : t.details}
+
+                                  <span aria-hidden="true">
+                                    {isExpanded ? "−" : "+"}
+                                  </span>
+                                </button>
+                              </td>
+                            </tr>
+
+                            {isExpanded && (
+                              <tr id={detailId} className={styles.detailRow}>
+                                <td colSpan={5}>
+                                  <div className={styles.detailGrid}>
+                                    <div>
+                                      <h3>{t.note}</h3>
+
+                                      <p>{row.note || t.noNote}</p>
+                                    </div>
+
+                                    <div>
+                                      <h3>{t.created}</h3>
+
+                                      <p>{formatCreated(row.created_at)}</p>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
 
-                {reservation.note && (
-                  <div className={styles.note}>
-                    <span>{t.note}</span>
+                <div className={styles.pagination}>
+                  <span>
+                    {t.page} {currentPage} {t.of} {pageCount}
+                  </span>
 
-                    <p>{reservation.note}</p>
+                  <div>
+                    <button
+                      type="button"
+                      disabled={currentPage === 1}
+                      onClick={() => {
+                        setPage(currentPage - 1);
+                        setExpanded(null);
+                      }}
+                    >
+                      ← {t.previous}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={currentPage === pageCount}
+                      onClick={() => {
+                        setPage(currentPage + 1);
+                        setExpanded(null);
+                      }}
+                    >
+                      {t.next} →
+                    </button>
                   </div>
-                )}
-
-                <div className={styles.actions}>
-                  <button
-                    type="button"
-                    disabled={updatingId === reservation.id}
-                    onClick={() => updateStatus(reservation.id, "confirmed")}
-                  >
-                    {t.confirm}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={updatingId === reservation.id}
-                    onClick={() => updateStatus(reservation.id, "cancelled")}
-                  >
-                    {t.cancel}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={updatingId === reservation.id}
-                    onClick={() => updateStatus(reservation.id, "completed")}
-                  >
-                    {t.complete}
-                  </button>
                 </div>
-              </article>
-            ))}
-          </div>
-        )}
+              </>
+            )}
+          </section>
+        </div>
       </div>
     </main>
   );
