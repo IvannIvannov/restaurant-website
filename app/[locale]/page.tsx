@@ -7,7 +7,7 @@ import { getCurrentUser } from "../../lib/supabase/server";
 import HeroVideo from "./HeroVideo";
 import HomeHeader from "./HomeHeader";
 import Reveal from "./Reveal";
-import UpcomingEvents from "./UpcomingEvents";
+import UpcomingEvents, { getUpcomingEvents } from "./UpcomingEvents";
 import CloudinaryImage from "./CloudinaryImage";
 
 import styles from "./page.module.css";
@@ -72,6 +72,10 @@ export default async function HomePage({ params }: Props) {
     getCurrentUser(),
   ]);
 
+  const upcomingEvents = getUpcomingEvents();
+
+  const hasUpcomingEvents = upcomingEvents.length > 0;
+
   return (
     <main className={styles.main}>
       {/* =========================
@@ -88,6 +92,7 @@ export default async function HomePage({ params }: Props) {
         <HomeHeader
           locale={currentLocale}
           isLoggedIn={Boolean(user)}
+          hasUpcomingEvents={hasUpcomingEvents}
           labels={{
             menu: messages.navigation.menu,
             events: messages.navigation.events,
@@ -133,7 +138,7 @@ export default async function HomePage({ params }: Props) {
           UPCOMING EVENTS
       ========================= */}
 
-      <UpcomingEvents locale={currentLocale} />
+      <UpcomingEvents locale={currentLocale} upcomingEvents={upcomingEvents} />
 
       {/* =========================
           RESERVATION / MENU
@@ -400,7 +405,9 @@ export default async function HomePage({ params }: Props) {
                   : "Footer navigation"
               }
             >
-              <a href="#upcoming-events">{messages.navigation.events}</a>
+              {hasUpcomingEvents && (
+                <a href="#upcoming-events">{messages.navigation.events}</a>
+              )}
 
               <Link href={`/${currentLocale}/menu`} prefetch={false}>
                 {messages.navigation.menu}

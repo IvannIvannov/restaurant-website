@@ -7,13 +7,8 @@ import styles from "./upcoming-events.module.css";
 
 type Locale = "bg" | "en";
 
-type UpcomingEventsProps = {
-  locale: Locale;
-};
-
 const events = [
   {
-    date: "10.12",
     reservationDate: "2026-12-10",
     slug: "kris-siyana",
 
@@ -34,7 +29,6 @@ const events = [
   },
 
   {
-    date: "18.12",
     reservationDate: "2026-12-18",
     slug: "aris-zarimis",
 
@@ -55,7 +49,6 @@ const events = [
   },
 
   {
-    date: "31.12",
     reservationDate: "2026-12-31",
     slug: "new-years-eve",
 
@@ -75,6 +68,38 @@ const events = [
     },
   },
 ];
+
+type UpcomingEvent = (typeof events)[number];
+
+type UpcomingEventsProps = {
+  locale: Locale;
+  upcomingEvents: UpcomingEvent[];
+};
+
+const sofiaDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Sofia",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function getUpcomingEvents(now = new Date()): UpcomingEvent[] {
+  const parts = sofiaDateFormatter.formatToParts(now);
+
+  const year = parts.find((part) => part.type === "year")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  const day = parts.find((part) => part.type === "day")?.value;
+
+  const today = `${year}-${month}-${day}`;
+
+  return events
+    .filter((event) => event.reservationDate >= today)
+    .sort((a, b) => a.reservationDate.localeCompare(b.reservationDate));
+}
+
+function formatEventDate(date: string) {
+  return `${date.slice(8, 10)}.${date.slice(5, 7)}`;
+}
 
 const copy = {
   bg: {
@@ -97,8 +122,43 @@ const EVENT_IMAGE_SIZES =
   "(max-width: 1392px) calc((100vw - 156px) / 3), " +
   "412px";
 
-export default function UpcomingEvents({ locale }: UpcomingEventsProps) {
+const TWO_EVENT_IMAGE_SIZES =
+  "(max-width: 420px) 82vw, " +
+  "(max-width: 720px) min(78vw, 330px), " +
+  "(max-width: 1000px) calc((100vw - 76px) / 2), " +
+  "(max-width: 1174px) calc((100vw - 134px) / 2), " +
+  "520px";
+
+const SINGLE_EVENT_IMAGE_SIZES =
+  "(max-width: 456px) calc(100vw - 36px), " +
+  "(max-width: 720px) 420px, " +
+  "520px";
+
+export default function UpcomingEvents({
+  locale,
+  upcomingEvents,
+}: UpcomingEventsProps) {
+  if (upcomingEvents.length === 0) {
+    return null;
+  }
+
   const t = copy[locale];
+
+  const eventCount = upcomingEvents.length;
+
+  const galleryClass =
+    eventCount === 1
+      ? styles.gallerySingle
+      : eventCount === 2
+        ? styles.galleryPair
+        : "";
+
+  const imageSizes =
+    eventCount === 1
+      ? SINGLE_EVENT_IMAGE_SIZES
+      : eventCount === 2
+        ? TWO_EVENT_IMAGE_SIZES
+        : EVENT_IMAGE_SIZES;
 
   return (
     <section id="upcoming-events" className={styles.section}>
@@ -111,8 +171,8 @@ export default function UpcomingEvents({ locale }: UpcomingEventsProps) {
           </header>
         </Reveal>
 
-        <div className={styles.gallery}>
-          {events.map((event, index) => {
+        <div className={`${styles.gallery} ${galleryClass}`}>
+          {upcomingEvents.map((event, index) => {
             const translation = event[locale];
 
             return (
@@ -124,7 +184,7 @@ export default function UpcomingEvents({ locale }: UpcomingEventsProps) {
               >
                 <article
                   className={`${styles.event} ${
-                    index === 1 ? styles.centerEvent : ""
+                    eventCount === 3 && index === 1 ? styles.centerEvent : ""
                   }`}
                 >
                   <Link
@@ -137,7 +197,7 @@ export default function UpcomingEvents({ locale }: UpcomingEventsProps) {
                         src={event.image}
                         alt={translation.title}
                         fill
-                        sizes={EVENT_IMAGE_SIZES}
+                        sizes={imageSizes}
                         quality={70}
                         loading="lazy"
                         decoding="async"
@@ -164,7 +224,12 @@ export default function UpcomingEvents({ locale }: UpcomingEventsProps) {
                         <div className={styles.titleRow}>
                           <h3>{translation.title}</h3>
 
-                          <span className={styles.eventDate}>{event.date}</span>
+                          <time
+                            className={styles.eventDate}
+                            dateTime={event.reservationDate}
+                          >
+                            {formatEventDate(event.reservationDate)}
+                          </time>
                         </div>
                       </div>
 

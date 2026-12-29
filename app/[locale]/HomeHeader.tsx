@@ -14,6 +14,8 @@ type Locale = "bg" | "en";
 type HomeHeaderProps = {
   locale: Locale;
   isLoggedIn: boolean;
+  hasUpcomingEvents: boolean;
+
   labels: {
     menu: string;
     events: string;
@@ -72,6 +74,7 @@ function LanguageSwitcher({
 export default function HomeHeader({
   locale,
   isLoggedIn,
+  hasUpcomingEvents,
   labels,
 }: HomeHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -122,6 +125,7 @@ export default function HomeHeader({
 
   const handleLogin = () => {
     closeMobileMenu();
+
     openLogin();
   };
 
@@ -143,7 +147,7 @@ export default function HomeHeader({
           className={styles.navigation}
           aria-label={locale === "bg" ? "Основна навигация" : "Main navigation"}
         >
-          <a href="#upcoming-events">{labels.events}</a>
+          {hasUpcomingEvents && <a href="#upcoming-events">{labels.events}</a>}
 
           <Link href={`/${locale}/menu`} prefetch={false}>
             {labels.menu}
@@ -241,9 +245,11 @@ export default function HomeHeader({
         aria-hidden={!mobileMenuOpen}
         inert={!mobileMenuOpen}
       >
-        <a href="#upcoming-events" onClick={closeMobileMenu}>
-          {labels.events}
-        </a>
+        {hasUpcomingEvents && (
+          <a href="#upcoming-events" onClick={closeMobileMenu}>
+            {labels.events}
+          </a>
+        )}
 
         <Link
           href={`/${locale}/menu`}
