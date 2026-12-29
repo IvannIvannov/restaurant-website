@@ -36,15 +36,15 @@ export default function Reveal({
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    const touchDevice = window.matchMedia("(hover: none), (pointer: coarse)");
-
-    if (
-      reducedMotion.matches ||
-      touchDevice.matches ||
-      !("IntersectionObserver" in window)
-    ) {
+    if (reducedMotion.matches || !("IntersectionObserver" in window)) {
       return;
     }
+
+    const touchDevice = window.matchMedia("(hover: none), (pointer: coarse)");
+
+    const threshold = touchDevice.matches
+      ? Math.min(amount, 0.06)
+      : Math.min(amount, 0.2);
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -57,8 +57,11 @@ export default function Reveal({
         observer.disconnect();
       },
       {
-        threshold: Math.max(0, Math.min(amount, 1)),
-        rootMargin: "0px 0px -20px 0px",
+        threshold: Math.max(0, Math.min(threshold, 1)),
+
+        rootMargin: touchDevice.matches
+          ? "0px 0px 35px 0px"
+          : "0px 0px 15px 0px",
       },
     );
 
@@ -78,7 +81,7 @@ export default function Reveal({
     .join(" ");
 
   const animationStyle = {
-    "--reveal-delay": `${Math.max(0, delay)}s`,
+    "--reveal-delay": `${Math.min(Math.max(0, delay), 0.45)}s`,
   } as CSSProperties;
 
   return (

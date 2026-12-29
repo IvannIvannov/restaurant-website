@@ -16,7 +16,26 @@
 
     --font-display: serif;
     --font-body: sans-serif;
+
+    /* Animation system */
+
+    --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --motion-fast: 180ms;
+    --motion-normal: 350ms;
+    --motion-slow: 650ms;
+
+    --motion-dialog-enter: 380ms;
+    --motion-dialog-exit: 180ms;
+
+    --motion-hero-distance: 14px;
+    --motion-dialog-distance: 12px;
 }
+
+/* =========================
+   BASE
+========================= */
 
 * {
     box-sizing: border-box;
@@ -28,9 +47,12 @@ html {
 
 body {
     margin: 0;
+
     background: var(--color-background);
     color: var(--color-text-primary);
+
     font-family: var(--font-body);
+
     -webkit-font-smoothing: antialiased;
 }
 
@@ -50,9 +72,268 @@ a {
     color: inherit;
 }
 
+:where(button,
+    a,
+    input,
+    textarea,
+    select,
+    [tabindex]):focus-visible {
+    outline: 2px solid #a68a4f;
+    outline-offset: 4px;
+}
+
+/* =========================
+   INTERACTION DEFAULTS
+========================= */
+
+:where(button, [role="button"]) {
+    transition:
+        background-color var(--motion-fast) ease,
+        border-color var(--motion-fast) ease,
+        color var(--motion-fast) ease,
+        opacity var(--motion-fast) ease,
+        transform var(--motion-fast) var(--motion-ease);
+}
+
+/* =========================
+   ANIMATION KEYFRAMES
+========================= */
+
+@keyframes mazuRise {
+    from {
+        translate: 0 var(--motion-hero-distance);
+    }
+
+    to {
+        translate: 0 0;
+    }
+}
+
+@keyframes mazuSoftReveal {
+    from {
+        opacity: 0.78;
+        translate: 0 14px;
+    }
+
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+@keyframes mazuHeaderEntrance {
+    from {
+        opacity: 0.75;
+        translate: 0 -7px;
+    }
+
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+@keyframes mazuDialogBackdropIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes mazuDialogBackdropOut {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes mazuDialogIn {
+    from {
+        opacity: 0;
+
+        transform:
+            translateY(var(--motion-dialog-distance)) scale(0.985);
+    }
+
+    to {
+        opacity: 1;
+
+        transform:
+            translateY(0) scale(1);
+    }
+}
+
+@keyframes mazuDialogOut {
+    from {
+        opacity: 1;
+
+        transform:
+            translateY(0) scale(1);
+    }
+
+    to {
+        opacity: 0;
+
+        transform:
+            translateY(8px) scale(0.99);
+    }
+}
+
+/* =========================
+   MOTION
+========================= */
+
+@media (prefers-reduced-motion: no-preference) {
+
+    /* Homepage header */
+
+    main:has(> #booking)>section:first-child>header>div {
+        animation:
+            mazuHeaderEntrance 650ms var(--motion-ease-out);
+    }
+
+    /* Hero eyebrow */
+
+    main:has(> #booking)>section:first-child>div:has(> h1)>p:has(+ h1) {
+        animation:
+            mazuRise 700ms var(--motion-ease-out) backwards;
+    }
+
+    /* Hero title */
+
+    main:has(> #booking)>section:first-child h1>span:first-child {
+        animation:
+            mazuRise 850ms var(--motion-ease-out) backwards;
+    }
+
+    main:has(> #booking)>section:first-child h1>span:last-child {
+        animation:
+            mazuRise 950ms var(--motion-ease-out) 60ms backwards;
+    }
+
+    /* Hero description */
+
+    main:has(> #booking)>section:first-child>div:has(> h1)>h1+p {
+        animation:
+            mazuRise 850ms var(--motion-ease-out) 110ms backwards;
+    }
+
+    /* Hero buttons */
+
+    main:has(> #booking)>section:first-child>div:has(> h1)>h1~div {
+        animation:
+            mazuRise 850ms var(--motion-ease-out) 170ms backwards;
+    }
+
+    /* Standalone page headings */
+
+    main:not(:has(> #booking)) h1 {
+        animation:
+            mazuRise 550ms var(--motion-ease-out);
+    }
+
+    /* Standalone navigation */
+
+    main:not(:has(> #booking))>header {
+        animation:
+            mazuHeaderEntrance 450ms var(--motion-ease-out);
+    }
+
+    /* Dashboard sections */
+
+    main:has(> aside) section[aria-labelledby] {
+        animation:
+            mazuSoftReveal 500ms var(--motion-ease-out);
+    }
+
+    /* Menu and reservation overlays */
+
+    div[data-mazu-dialog-overlay] {
+        animation:
+            mazuDialogBackdropIn 220ms ease-out backwards;
+    }
+
+    div[data-mazu-dialog-surface] {
+        animation:
+            mazuDialogIn var(--motion-dialog-enter) var(--motion-ease-out) backwards;
+    }
+
+    /* Dialog closing */
+
+    div[data-mazu-dialog-overlay][data-closing="true"] {
+        animation:
+            mazuDialogBackdropOut var(--motion-dialog-exit) ease-in both;
+    }
+
+    div[data-mazu-dialog-overlay][data-closing="true"]>div[data-mazu-dialog-surface] {
+        animation:
+            mazuDialogOut var(--motion-dialog-exit) ease-in both;
+
+        pointer-events: none;
+    }
+
+    /* Native account dialog */
+
+    dialog[aria-labelledby="account-modal-title"][open] {
+        animation:
+            mazuDialogIn var(--motion-dialog-enter) var(--motion-ease-out);
+    }
+
+    dialog[aria-labelledby="account-modal-title"][open]::backdrop {
+        animation:
+            mazuDialogBackdropIn 220ms ease-out;
+    }
+}
+
+/* =========================
+   FOOTER SCROLL ENTRANCE
+========================= */
+
+@supports (animation-timeline: view()) {
+
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+
+        main:has(> #booking)>footer>div {
+            animation:
+                mazuSoftReveal linear both;
+
+            animation-timeline: view();
+            animation-range: entry 0% entry 65%;
+        }
+    }
+}
+
+/* =========================
+   DESKTOP INTERACTIONS
+========================= */
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+
     html {
         scroll-behavior: smooth;
+    }
+
+    :where(button:not(:disabled)):active {
+        scale: 0.985;
+    }
+}
+
+/* =========================
+   TABLET / MOBILE
+========================= */
+
+@media (max-width: 720px) {
+    :root {
+        --motion-hero-distance: 7px;
+        --motion-dialog-distance: 7px;
+
+        --motion-dialog-enter: 280ms;
     }
 }
 
@@ -63,10 +344,34 @@ a {
     button {
         touch-action: manipulation;
     }
+
+    /* Avoid expensive rendering during mobile dialogs */
+
+    div[data-mazu-dialog-overlay] {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
 }
 
+/* =========================
+   REDUCED MOTION
+========================= */
+
 @media (prefers-reduced-motion: reduce) {
+
     html {
         scroll-behavior: auto;
+    }
+
+    div[data-mazu-dialog-overlay],
+    div[data-mazu-dialog-surface],
+    dialog[aria-labelledby="account-modal-title"][open],
+    dialog[aria-labelledby="account-modal-title"][open]::backdrop {
+        animation: none;
+        transition: none;
+    }
+
+    :where(button, [role="button"]) {
+        transition: none;
     }
 }

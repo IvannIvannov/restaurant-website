@@ -1,31 +1,79 @@
 .reveal {
     min-width: 0;
+
     opacity: 1;
 
     --reveal-delay: 0s;
-    --reveal-distance: 12px;
-    --reveal-duration: 450ms;
-    --reveal-easing: cubic-bezier(0.22, 1, 0.36, 1);
+    --reveal-distance: 18px;
+    --reveal-opacity: 0.78;
+    --reveal-duration: 650ms;
+
+    --reveal-easing:
+        cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+/* =========================
+   ENTRANCE
+========================= */
 
 .entered {
     animation-name: revealEntrance;
+
     animation-duration: var(--reveal-duration);
+
     animation-timing-function: var(--reveal-easing);
+
     animation-delay: var(--reveal-delay);
+
     animation-fill-mode: backwards;
+
     animation-iteration-count: 1;
 }
 
 @keyframes revealEntrance {
     from {
-        opacity: 0.85;
-        transform: translateY(var(--reveal-distance));
+        opacity: var(--reveal-opacity);
+
+        transform:
+            translateY(var(--reveal-distance));
     }
 
     to {
         opacity: 1;
-        transform: translateY(0);
+
+        transform:
+            translateY(0);
+    }
+}
+
+/* =========================
+   TABLET
+========================= */
+
+@media (max-width: 1000px) {
+
+    .reveal {
+        --reveal-distance: 12px;
+        --reveal-opacity: 0.84;
+        --reveal-duration: 520ms;
+    }
+}
+
+/* =========================
+   MOBILE
+========================= */
+
+@media (max-width: 720px) {
+
+    .reveal {
+        --reveal-distance: 7px;
+        --reveal-opacity: 0.92;
+        --reveal-duration: 360ms;
+    }
+
+    .entered {
+        animation-delay:
+            min(var(--reveal-delay), 70ms);
     }
 }
 
@@ -36,11 +84,15 @@
 @media (hover: none),
 (pointer: coarse) {
 
-    .reveal,
+    .reveal {
+        --reveal-distance: 7px;
+        --reveal-opacity: 0.92;
+        --reveal-duration: 360ms;
+    }
+
     .entered {
-        animation: none;
-        opacity: 1;
-        transform: none;
+        animation-delay:
+            min(var(--reveal-delay), 70ms);
     }
 }
 
@@ -53,7 +105,9 @@
     .reveal,
     .entered {
         animation: none !important;
+
         opacity: 1;
+
         transform: none;
     }
 }
