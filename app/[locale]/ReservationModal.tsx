@@ -1,8 +1,9 @@
 "use client";
 
 import AnimatedDialog from "./AnimatedDialog";
-
 import ReservationClient from "./reservations/ReservationClient";
+
+import type { ReservationSelection } from "../../lib/events";
 
 import styles from "./reservation-modal.module.css";
 
@@ -11,12 +12,14 @@ type Locale = "bg" | "en";
 type ReservationModalProps = {
   locale: Locale;
   isOpen: boolean;
+  selection?: ReservationSelection | null;
   onClose: () => void;
 };
 
 export default function ReservationModal({
   locale,
   isOpen,
+  selection,
   onClose,
 }: ReservationModalProps) {
   return (
@@ -31,7 +34,11 @@ export default function ReservationModal({
       modalClassName={styles.modal}
       closeButtonClassName={styles.closeButton}
     >
-      <ReservationClient embedded />
+      <ReservationClient
+        key={selection ? `${selection.event}-${selection.date}` : "standard"}
+        embedded
+        selection={selection}
+      />
     </AnimatedDialog>
   );
 }

@@ -15,6 +15,12 @@ import dynamic from "next/dynamic";
 
 import { useRouter, useSearchParams } from "next/navigation";
 
+import {
+  getReservationPath,
+  readReservationSelection,
+  type ReservationSelection,
+} from "../../lib/events";
+
 const AuthModal = dynamic(() => import("./AuthModal"), {
   ssr: false,
   loading: () => null,
@@ -36,36 +42,24 @@ const ReservationModal = dynamic(() => import("./ReservationModal"), {
 });
 
 type Locale = "bg" | "en";
-
 type AuthMode = "login" | "register";
 
 type AuthModalContextValue = {
   openLogin: (returnTo?: string) => void;
-
   openRegister: (returnTo?: string) => void;
-
   openAccount: () => void;
-
   openMenu: () => void;
-
-  openReservation: () => void;
-
+  openReservation: (selection?: ReservationSelection | null) => void;
   closeAuth: () => void;
-
   closeAccount: () => void;
-
   closeMenu: () => void;
-
   closeReservation: () => void;
 };
 
 type AuthState = {
   isOpen: boolean;
-
   mode: AuthMode;
-
   returnTo: string | null;
-
   emailVerified: boolean;
 };
 
@@ -73,9 +67,7 @@ const AuthModalContext = createContext<AuthModalContextValue | null>(null);
 
 type AuthModalProviderProps = {
   children: ReactNode;
-
   locale: Locale;
-
   isLoggedIn: boolean;
 };
 
@@ -85,126 +77,97 @@ export default function AuthModalProvider({
   isLoggedIn,
 }: AuthModalProviderProps) {
   const router = useRouter();
-
   const searchParams = useSearchParams();
-
-  const verificationHandled = useRef(false);
+  const handledQuery = useRef<string | null>(null);
 
   const [authState, setAuthState] = useState<AuthState>({
     isOpen: false,
-
     mode: "login",
-
     returnTo: null,
-
     emailVerified: false,
   });
 
   const [isAccountOpen, setIsAccountOpen] = useState(false);
-
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-
   const [isReservationOpen, setIsReservationOpen] = useState(false);
 
+  const [reservationSelection, setReservationSelection] =
+    useState<ReservationSelection | null>(null);
+
   const [hasLoadedAuthModal, setHasLoadedAuthModal] = useState(false);
-
   const [hasLoadedAccountModal, setHasLoadedAccountModal] = useState(false);
-
   const [hasLoadedMenuModal, setHasLoadedMenuModal] = useState(false);
-
   const [hasLoadedReservationModal, setHasLoadedReservationModal] =
     useState(false);
 
   const closeEverything = useCallback(() => {
     setIsAccountOpen(false);
-
     setIsMenuOpen(false);
-
     setIsReservationOpen(false);
 
     setAuthState((current) => ({
       ...current,
-
       isOpen: false,
-
       returnTo: null,
-
       emailVerified: false,
     }));
   }, []);
 
   const openLogin = useCallback((returnTo?: string) => {
     setHasLoadedAuthModal(true);
-
     setIsAccountOpen(false);
-
     setIsMenuOpen(false);
-
     setIsReservationOpen(false);
 
     setAuthState({
       isOpen: true,
-
       mode: "login",
-
       returnTo: returnTo ?? null,
-
       emailVerified: false,
     });
   }, []);
 
   const openRegister = useCallback((returnTo?: string) => {
     setHasLoadedAuthModal(true);
-
     setIsAccountOpen(false);
-
     setIsMenuOpen(false);
-
     setIsReservationOpen(false);
 
     setAuthState({
       isOpen: true,
-
       mode: "register",
-
       returnTo: returnTo ?? null,
-
       emailVerified: false,
     });
   }, []);
 
   const openAccount = useCallback(() => {
     closeEverything();
-
     setHasLoadedAccountModal(true);
-
     setIsAccountOpen(true);
   }, [closeEverything]);
 
   const openMenu = useCallback(() => {
     closeEverything();
-
     setHasLoadedMenuModal(true);
-
     setIsMenuOpen(true);
   }, [closeEverything]);
 
-  const openReservation = useCallback(() => {
-    closeEverything();
-
-    setHasLoadedReservationModal(true);
-
-    setIsReservationOpen(true);
-  }, [closeEverything]);
+  const openReservation = useCallback(
+    (selection?: ReservationSelection | null) => {
+      closeEverything();
+      setReservationSelection(selection ?? null);
+      setHasLoadedReservationModal(true);
+      setIsReservationOpen(true);
+    },
+    [closeEverything],
+  );
 
   const closeAuth = useCallback(() => {
     setAuthState((current) => ({
       ...current,
-
       isOpen: false,
-
       returnTo: null,
-
       emailVerified: false,
     }));
   }, []);
@@ -224,150 +187,134 @@ export default function AuthModalProvider({
   const handleAuthenticated = useCallback(() => {
     const destination = authState.returnTo;
 
-    const accountPath = `/${locale}/account`;
-
-    const reservationPath = `/${locale}/reservations`;
-
-    setAuthState((current) => ({
-      ...current,
-
-      isOpen: false,
-
-      returnTo: null,
-
-      emailVerified: false,
-    }));
-
-    if (destination && destination.replace(/\/+$/, "") === accountPath) {
-      setHasLoadedAccountModal(true);
-
-      setIsAccountOpen(true);
-
-      router.refresh();
-
-      return;
-    }
-
-    if (destination && destination.replace(/\/+$/, "") === reservationPath) {
-      setHasLoadedReservationModal(true);
-
-      setIsReservationOpen(true);
-
-      router.refresh();
-
-      return;
-    }
+    closeAuth();
 
     if (destination) {
-      router.push(destination);
+      let url: URL | null = null;
+
+      try {
+        url = new URL(destination, window.location.origin);
+      } catch {
+        // Ignore invalid destinations.
+      }
+
+      if (url && url.origin === window.location.origin) {
+        const path = url.pathname.replace(/\/+$/, "");
+
+        if (path === `/${locale}/account`) {
+          openAccount();
+        } else if (path === `/${locale}/reservations`) {
+          openReservation(readReservationSelection(url.searchParams));
+        } else {
+          router.push(`${url.pathname}${url.search}${url.hash}`);
+        }
+      }
     }
 
     router.refresh();
-  }, [authState.returnTo, locale, router]);
+  }, [
+    authState.returnTo,
+    closeAuth,
+    locale,
+    openAccount,
+    openReservation,
+    router,
+  ]);
 
   const handleLoggedOut = useCallback(() => {
     setIsAccountOpen(false);
-
+    setIsReservationOpen(false);
     router.refresh();
   }, [router]);
-
-  /*
-   * Email verification:
-   *
-   * /bg?auth=login&verified=1
-   * /en?auth=login&verified=1
-   *
-   * Load the Supabase browser client only
-   * when handling email verification.
-   */
 
   useEffect(() => {
     const auth = searchParams.get("auth");
 
-    const verified = searchParams.get("verified");
-
-    if (auth !== "login" || verified !== "1" || verificationHandled.current) {
+    if (auth !== "login") {
+      handledQuery.current = null;
       return;
     }
 
-    verificationHandled.current = true;
+    const query = searchParams.toString();
 
-    const handleVerifiedEmail = async () => {
-      try {
-        const { createClient } = await import("../../lib/supabase/client");
+    if (handledQuery.current === query) {
+      return;
+    }
 
-        const supabase = createClient();
+    handledQuery.current = query;
 
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+    const verified = searchParams.get("verified") === "1";
+    const selection = readReservationSelection(searchParams);
 
-        if (session) {
-          await supabase.auth.signOut();
+    const returnTo =
+      searchParams.get("booking") === "1" || selection
+        ? getReservationPath(locale, selection)
+        : null;
+
+    const cleanParams = new URLSearchParams(query);
+
+    cleanParams.delete("auth");
+    cleanParams.delete("verified");
+    cleanParams.delete("booking");
+    cleanParams.delete("date");
+    cleanParams.delete("event");
+
+    const handleAuthQuery = async () => {
+      if (verified) {
+        try {
+          const { createClient } = await import("../../lib/supabase/client");
+
+          const supabase = createClient();
+
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+
+          if (session) {
+            await supabase.auth.signOut();
+          }
+        } catch {
+          // Still allow the customer to sign in.
         }
-      } catch {
-        // The login modal should still open
-        // if there is no temporary session.
       }
+    };
 
+    void handleAuthQuery().then(() => {
       setIsAccountOpen(false);
-
       setIsMenuOpen(false);
-
       setIsReservationOpen(false);
-
       setHasLoadedAuthModal(true);
 
       setAuthState({
         isOpen: true,
-
         mode: "login",
-
-        returnTo: null,
-
-        emailVerified: true,
+        returnTo,
+        emailVerified: verified,
       });
-
-      const cleanParams = new URLSearchParams(searchParams.toString());
-
-      cleanParams.delete("auth");
-
-      cleanParams.delete("verified");
 
       const cleanQuery = cleanParams.toString();
 
-      const cleanUrl = cleanQuery ? `/${locale}?${cleanQuery}` : `/${locale}`;
-
-      router.replace(cleanUrl, {
+      router.replace(cleanQuery ? `/${locale}?${cleanQuery}` : `/${locale}`, {
         scroll: false,
       });
 
-      router.refresh();
-    };
-
-    void handleVerifiedEmail();
+      if (verified) {
+        router.refresh();
+      }
+    });
   }, [locale, router, searchParams]);
-
-  /*
-   * Intercept internal links that should
-   * open a modal instead of navigating.
-   */
 
   useEffect(() => {
     const menuPath = `/${locale}/menu`;
-
     const loginPath = `/${locale}/login`;
-
     const registerPath = `/${locale}/register`;
-
     const accountPath = `/${locale}/account`;
-
     const reservationPath = `/${locale}/reservations`;
-
     const adminPath = `/${locale}/admin`;
 
     const handleClick = (event: MouseEvent) => {
       if (
+        event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||
         event.ctrlKey ||
@@ -395,7 +342,10 @@ export default function AuthModalProvider({
         return;
       }
 
-      if (anchor.target === "_blank" || anchor.hasAttribute("download")) {
+      if (
+        (anchor.target && anchor.target !== "_self") ||
+        anchor.hasAttribute("download")
+      ) {
         return;
       }
 
@@ -426,35 +376,26 @@ export default function AuthModalProvider({
 
       if (normalizedPath === menuPath) {
         event.preventDefault();
-
         openMenu();
-
         return;
       }
 
       if (normalizedPath === loginPath) {
         event.preventDefault();
-
         event.stopImmediatePropagation();
-
         openLogin();
-
         return;
       }
 
       if (normalizedPath === registerPath) {
         event.preventDefault();
-
         event.stopImmediatePropagation();
-
         openRegister();
-
         return;
       }
 
       if (normalizedPath === accountPath) {
         event.preventDefault();
-
         event.stopImmediatePropagation();
 
         if (isLoggedIn) {
@@ -466,16 +407,15 @@ export default function AuthModalProvider({
         return;
       }
 
-      if (
-        normalizedPath === reservationPath ||
-        normalizedPath.startsWith(`${reservationPath}/`)
-      ) {
+      if (normalizedPath === reservationPath) {
         event.preventDefault();
 
+        const selection = readReservationSelection(url.searchParams);
+
         if (isLoggedIn) {
-          openReservation();
+          openReservation(selection);
         } else {
-          openLogin(`${url.pathname}${url.search}${url.hash}`);
+          openLogin(getReservationPath(locale, selection));
         }
 
         return;
@@ -487,7 +427,6 @@ export default function AuthModalProvider({
           normalizedPath.startsWith(`${adminPath}/`))
       ) {
         event.preventDefault();
-
         event.stopImmediatePropagation();
 
         openLogin(`${url.pathname}${url.search}${url.hash}`);
@@ -512,40 +451,24 @@ export default function AuthModalProvider({
   const value = useMemo(
     () => ({
       openLogin,
-
       openRegister,
-
       openAccount,
-
       openMenu,
-
       openReservation,
-
       closeAuth,
-
       closeAccount,
-
       closeMenu,
-
       closeReservation,
     }),
     [
       openLogin,
-
       openRegister,
-
       openAccount,
-
       openMenu,
-
       openReservation,
-
       closeAuth,
-
       closeAccount,
-
       closeMenu,
-
       closeReservation,
     ],
   );
@@ -583,6 +506,7 @@ export default function AuthModalProvider({
         <ReservationModal
           locale={locale}
           isOpen={isReservationOpen}
+          selection={reservationSelection}
           onClose={closeReservation}
         />
       )}
