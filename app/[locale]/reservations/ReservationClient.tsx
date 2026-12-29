@@ -12,7 +12,10 @@ import { format, parseISO } from "date-fns";
 import { createClient } from "../../../lib/supabase/client";
 
 import {
-  getReservationEvent,
+  EVENT_FIELDS,
+  toUpcomingEvent,
+  type EventRow,
+  type UpcomingEvent,
   getReservationNote,
   getReservationPath,
   getSofiaDate,
@@ -68,8 +71,10 @@ const translations = {
     event: "Събитие",
     eventReservation: "Резервация за събитие",
     eventDateLocked: "Датата е фиксирана за избраното събитие.",
+
     eventUnavailable:
       "Това събитие вече не е налично. Можеш да направиш стандартна резервация.",
+
     dateUnavailable: "Избраната дата вече не е налична.",
 
     date: "Дата",
@@ -105,13 +110,16 @@ const translations = {
     required: "Моля, попълни всички задължителни полета.",
 
     confirmed: "Резервацията е изпратена",
+
     confirmedText:
       "Заявката ти е записана успешно и вече можеш да я видиш в своя профил.",
 
     account: "Виж моите резервации",
 
     authLoading: "Проверяваме профила ти...",
+
     authRequired: "Влез в профила си, за да направиш резервация.",
+
     login: "Вход",
 
     reservationError:
@@ -122,19 +130,23 @@ const translations = {
 
     groupEyebrow: "11+ гости",
     groupTitle: "Групово запитване",
+
     groupDescription:
       "За по-големи компании уточняваме детайлите индивидуално, за да подготвим най-подходящото настаняване.",
 
     approximateGuests: "Ориентировъчен брой гости",
     preferredTime: "Предпочитан час",
     chooseTime: "Избери час",
+
     groupNote: "Допълнителна информация",
+
     groupNotePlaceholder: "Повод, специални изисквания или друга информация",
 
     sendInquiry: "Изпрати запитване",
     sendingInquiry: "Изпращане...",
 
     inquirySent: "Запитването е изпратено",
+
     inquirySentText:
       "Получихме заявката ти за групово посещение. След преглед ресторантът може да потвърди детайлите с теб.",
 
@@ -150,9 +162,12 @@ const translations = {
 
     event: "Event",
     eventReservation: "Event reservation",
+
     eventDateLocked: "The date is fixed for the selected event.",
+
     eventUnavailable:
       "This event is no longer available. You can make a standard reservation instead.",
+
     dateUnavailable: "The selected date is no longer available.",
 
     date: "Date",
@@ -172,6 +187,7 @@ const translations = {
     phone: "Phone",
     email: "Email",
     note: "Note",
+
     notePlaceholder: "For example occasion, high chair or another request",
 
     continue: "Continue",
@@ -189,13 +205,16 @@ const translations = {
     required: "Please complete all required fields.",
 
     confirmed: "Reservation submitted",
+
     confirmedText:
       "Your request has been saved successfully and is now available in your account.",
 
     account: "View my reservations",
 
     authLoading: "Checking your account...",
+
     authRequired: "Sign in to your account to make a reservation.",
+
     login: "Sign in",
 
     reservationError:
@@ -206,13 +225,16 @@ const translations = {
 
     groupEyebrow: "11+ guests",
     groupTitle: "Group enquiry",
+
     groupDescription:
       "For larger groups, we arrange the details individually so we can prepare the most suitable seating for your visit.",
 
     approximateGuests: "Approximate number of guests",
     preferredTime: "Preferred time",
     chooseTime: "Choose time",
+
     groupNote: "Additional information",
+
     groupNotePlaceholder:
       "Occasion, special requirements or any other information",
 
@@ -220,6 +242,7 @@ const translations = {
     sendingInquiry: "Sending...",
 
     inquirySent: "Enquiry submitted",
+
     inquirySentText:
       "We have received your group enquiry. The restaurant can review the request and confirm the details with you.",
 
@@ -228,17 +251,171 @@ const translations = {
   },
 };
 
+type EventLookup = {
+  key: string;
+  event: UpcomingEvent | null;
+  failed: boolean;
+};
+
 export default function ReservationClient({
   embedded = false,
   selection = null,
 }: ReservationClientProps) {
   const params = useParams();
+
+  const locale: Locale = params.locale === "en" ? "en" : "bg";
+
+  const t = translations[locale];
+
+  const [attempt, setAttempt] = useState(0);
+
+  const [lookup, setLookup] = useState<EventLookup | null>(null);
+
+  const slug = selection?.event ?? "";
+  const date = selection?.date ?? "";
+
+  const key = `${slug}|${date}|${attempt}`;
+
+  const hasSelection = selection !== null;
+
+  useEffect(() => {
+    if (!hasSelection) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const load = async () => {
+      if (
+        !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(date)
+      ) {
+        return null;
+      }
+
+      const supabase = createClient();
+
+      const { data, error } = await supabase
+        .from("restaurant_events")
+        .select(EVENT_FIELDS)
+        .eq("slug", slug)
+        .eq("event_date", date)
+        .eq("published", true)
+        .eq("archived", false)
+        .eq("reservations_enabled", true)
+        .gte("event_date", getSofiaDate())
+        .abortSignal(controller.signal)
+        .maybeSingle();
+
+      if (error) {
+        throw error;
+      }
+
+      return data ? toUpcomingEvent(data as EventRow) : null;
+    };
+
+    void load()
+      .then((event) => {
+        if (!controller.signal.aborted) {
+          setLookup({
+            key,
+            event,
+            failed: false,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          console.error("Could not load event:", error);
+
+          setLookup({
+            key,
+            event: null,
+            failed: true,
+          });
+        }
+      });
+
+    return () => controller.abort();
+  }, [hasSelection, key, slug, date]);
+
+  if (!hasSelection) {
+    return (
+      <ReservationForm key="standard" embedded={embedded} bookingEvent={null} />
+    );
+  }
+
+  if (!lookup || lookup.key !== key) {
+    return (
+      <div className={embedded ? styles.embeddedState : styles.main}>
+        <div className={styles.loadingState} role="status">
+          <span className={styles.loadingDot} />
+
+          <p>
+            {locale === "bg" ? "Зареждане на събитието…" : "Loading event…"}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!lookup.event) {
+    return (
+      <div className={embedded ? styles.embeddedState : styles.main}>
+        <div className={styles.successCard}>
+          <h1>{t.eventReservation}</h1>
+
+          <p role="status">
+            {lookup.failed ? t.reservationError : t.eventUnavailable}
+          </p>
+
+          {lookup.failed && (
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={() => setAttempt((current) => current + 1)}
+            >
+              {locale === "bg" ? "Опитай отново" : "Try again"}
+            </button>
+          )}
+
+          <Link
+            href={getReservationPath(locale)}
+            className={styles.backHome}
+            prefetch={false}
+          >
+            {locale === "bg" ? "Стандартна резервация" : "Standard reservation"}
+
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <ReservationForm
+      key={lookup.event.id}
+      embedded={embedded}
+      selection={selection}
+      bookingEvent={lookup.event}
+    />
+  );
+}
+
+function ReservationForm({
+  embedded = false,
+  selection = null,
+  bookingEvent,
+}: ReservationClientProps & {
+  bookingEvent: UpcomingEvent | null;
+}) {
+  const params = useParams();
   const router = useRouter();
 
   const locale: Locale = params.locale === "en" ? "en" : "bg";
-  const t = translations[locale];
 
-  const [bookingEvent] = useState(() => getReservationEvent(selection));
+  const t = translations[locale];
 
   const [step, setStep] = useState(1);
 
@@ -248,6 +425,7 @@ export default function ReservationClient({
 
   const [guests, setGuests] = useState(2);
   const [time, setTime] = useState("");
+
   const [seating, setSeating] = useState<Seating>("none");
 
   const [name, setName] = useState("");
@@ -257,6 +435,7 @@ export default function ReservationClient({
 
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -272,8 +451,6 @@ export default function ReservationClient({
   const today = useMemo(() => parseISO(getSofiaDate()), []);
 
   const eventTitle = bookingEvent?.[locale].title;
-
-  const eventUnavailable = Boolean(selection && !bookingEvent);
 
   const formattedDate = selectedDate
     ? format(selectedDate, locale === "bg" ? "d MMMM yyyy" : "MMMM d, yyyy", {
@@ -334,9 +511,11 @@ export default function ReservationClient({
 
         if (!profileError && profile) {
           setName(profile.full_name || user.user_metadata?.full_name || "");
+
           setPhone(profile.phone || "");
         } else {
           setName(user.user_metadata?.full_name || "");
+
           setPhone(user.user_metadata?.phone || "");
         }
       } catch (caughtError) {
@@ -361,12 +540,9 @@ export default function ReservationClient({
     }
 
     if (bookingEvent) {
-      return Boolean(
+      return (
         databaseDate === bookingEvent.reservationDate &&
-        getReservationEvent({
-          date: databaseDate,
-          event: bookingEvent.slug,
-        }),
+        bookingEvent.reservationsEnabled
       );
     }
 
@@ -480,6 +656,7 @@ export default function ReservationClient({
         .from("reservations")
         .insert({
           user_id: userId,
+          event_id: bookingEvent?.id ?? null,
           reservation_date: databaseDate,
           reservation_time: time,
           guests,
@@ -493,7 +670,13 @@ export default function ReservationClient({
 
       if (reservationError) {
         console.error("Reservation insert error:", reservationError);
-        setError(t.reservationError);
+
+        setError(
+          bookingEvent && reservationError.code === "23514"
+            ? t.dateUnavailable
+            : t.reservationError,
+        );
+
         return;
       }
 
@@ -512,6 +695,7 @@ export default function ReservationClient({
       setConfirmed(true);
     } catch (caughtError) {
       console.error("Reservation error:", caughtError);
+
       setError(t.reservationError);
     } finally {
       setSubmitting(false);
@@ -552,6 +736,7 @@ export default function ReservationClient({
 
       const inquiryNote = [
         locale === "bg" ? "ГРУПОВО ЗАПИТВАНЕ" : "GROUP ENQUIRY",
+
         getReservationNote(bookingEvent, groupNote),
       ]
         .filter(Boolean)
@@ -561,6 +746,7 @@ export default function ReservationClient({
         .from("reservations")
         .insert({
           user_id: userId,
+          event_id: bookingEvent?.id ?? null,
           reservation_date: databaseDate,
           reservation_time: groupTime,
           guests: groupGuests,
@@ -574,7 +760,13 @@ export default function ReservationClient({
 
       if (inquiryError) {
         console.error("Group enquiry insert error:", inquiryError);
-        setError(t.reservationError);
+
+        setError(
+          bookingEvent && inquiryError.code === "23514"
+            ? t.dateUnavailable
+            : t.reservationError,
+        );
+
         return;
       }
 
@@ -593,6 +785,7 @@ export default function ReservationClient({
       setGroupSubmitted(true);
     } catch (caughtError) {
       console.error("Group enquiry error:", caughtError);
+
       setError(t.reservationError);
     } finally {
       setGroupSubmitting(false);
@@ -807,13 +1000,13 @@ export default function ReservationClient({
 
         <h1>{eventTitle || t.title}</h1>
 
-        <p>{bookingEvent ? `${formattedDate} — ${t.title}` : t.subtitle}</p>
-
-        {eventUnavailable && (
-          <p className={styles.error} role="status">
-            {t.eventUnavailable}
-          </p>
-        )}
+        <p>
+          {bookingEvent
+            ? `${formattedDate}${
+                bookingEvent.startTime ? ` · ${bookingEvent.startTime}` : ""
+              } — ${t.title}`
+            : t.subtitle}
+        </p>
       </div>
 
       {!groupMode && (
@@ -1175,17 +1368,20 @@ export default function ReservationClient({
               {bookingEvent && (
                 <div>
                   <span>{t.event}</span>
+
                   <strong>{eventTitle}</strong>
                 </div>
               )}
 
               <div>
                 <span>{t.date}</span>
+
                 <strong>{formattedDate}</strong>
               </div>
 
               <div>
                 <span>{t.time}</span>
+
                 <strong>{time}</strong>
               </div>
 
@@ -1199,27 +1395,32 @@ export default function ReservationClient({
 
               <div>
                 <span>{t.seating}</span>
+
                 <strong>{getSeatingLabel()}</strong>
               </div>
 
               <div>
                 <span>{t.name}</span>
+
                 <strong>{name}</strong>
               </div>
 
               <div>
                 <span>{t.phone}</span>
+
                 <strong>{phone}</strong>
               </div>
 
               <div>
                 <span>{t.email}</span>
+
                 <strong>{email}</strong>
               </div>
 
               {note.trim() && (
                 <div>
                   <span>{t.note}</span>
+
                   <strong>{note}</strong>
                 </div>
               )}
@@ -1264,6 +1465,7 @@ export default function ReservationClient({
       <div className={embedded ? styles.embeddedState : styles.main}>
         <div className={styles.loadingState} role="status">
           <span className={styles.loadingDot} />
+
           <p>{t.authLoading}</p>
         </div>
       </div>

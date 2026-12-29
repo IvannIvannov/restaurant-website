@@ -7,8 +7,6 @@ import { getReservationPath, type UpcomingEvent } from "../../lib/events";
 
 import styles from "./upcoming-events.module.css";
 
-export { getUpcomingEvents } from "../../lib/events";
-
 type Locale = "bg" | "en";
 
 type UpcomingEventsProps = {
@@ -25,11 +23,14 @@ const copy = {
     eyebrow: "Предстоящи събития",
     title: "Вечери, които си струва да очакваш",
     reserve: "Запази маса",
+    closed: "Резервациите са затворени",
   },
+
   en: {
     eyebrow: "Upcoming events",
     title: "Evenings worth looking forward to",
     reserve: "Reserve a table",
+    closed: "Reservations closed",
   },
 };
 
@@ -61,6 +62,7 @@ export default function UpcomingEvents({
   }
 
   const t = copy[locale];
+
   const eventCount = upcomingEvents.length;
 
   const galleryClass =
@@ -83,6 +85,7 @@ export default function UpcomingEvents({
         <Reveal amount={0.2}>
           <header className={styles.header}>
             <p className={styles.eyebrow}>{t.eyebrow}</p>
+
             <h2>{t.title}</h2>
           </header>
         </Reveal>
@@ -90,6 +93,58 @@ export default function UpcomingEvents({
         <div className={`${styles.gallery} ${galleryClass}`}>
           {upcomingEvents.map((event, index) => {
             const translation = event[locale];
+
+            const card = (
+              <>
+                <div className={styles.visual}>
+                  <CloudinaryImage
+                    src={event.image}
+                    alt={translation.title}
+                    fill
+                    sizes={imageSizes}
+                    quality={70}
+                    loading="lazy"
+                    decoding="async"
+                    className={`${styles.image} ${
+                      event.imagePosition === "kris" ? styles.krisImage : ""
+                    }`}
+                  />
+
+                  <div className={styles.overlay} />
+
+                  <div className={styles.hoverContent}>
+                    <span>{translation.label}</span>
+
+                    <p>{event.reservationsEnabled ? t.reserve : t.closed}</p>
+                  </div>
+                </div>
+
+                <div className={styles.meta}>
+                  <div className={styles.eventInfo}>
+                    <span className={styles.label}>
+                      {translation.label}
+
+                      {event.startTime ? ` · ${event.startTime}` : ""}
+                    </span>
+
+                    <div className={styles.titleRow}>
+                      <h3>{translation.title}</h3>
+
+                      <time
+                        className={styles.eventDate}
+                        dateTime={event.reservationDate}
+                      >
+                        {formatEventDate(event.reservationDate)}
+                      </time>
+                    </div>
+                  </div>
+
+                  <span className={styles.arrow} aria-hidden="true">
+                    {event.reservationsEnabled ? "↗" : "–"}
+                  </span>
+                </div>
+              </>
+            );
 
             return (
               <Reveal
@@ -103,59 +158,24 @@ export default function UpcomingEvents({
                     eventCount === 3 && index === 1 ? styles.centerEvent : ""
                   }`}
                 >
-                  <Link
-                    href={getReservationPath(locale, {
-                      date: event.reservationDate,
-                      event: event.slug,
-                    })}
-                    className={styles.eventLink}
-                    prefetch={false}
-                  >
-                    <div className={styles.visual}>
-                      <CloudinaryImage
-                        src={event.image}
-                        alt={translation.title}
-                        fill
-                        sizes={imageSizes}
-                        quality={70}
-                        loading="lazy"
-                        decoding="async"
-                        className={`${styles.image} ${
-                          event.imagePosition === "kris" ? styles.krisImage : ""
-                        }`}
-                      />
+                  {event.reservationsEnabled ? (
+                    <Link
+                      href={getReservationPath(locale, {
+                        date: event.reservationDate,
+                        event: event.slug,
+                      })}
+                      className={styles.eventLink}
+                      prefetch={false}
+                    >
+                      {card}
+                    </Link>
+                  ) : (
+                    <div className={styles.eventLink}>
+                      {card}
 
-                      <div className={styles.overlay} />
-
-                      <div className={styles.hoverContent}>
-                        <span>{translation.label}</span>
-                        <p>{t.reserve}</p>
-                      </div>
+                      <p className={styles.label}>{t.closed}</p>
                     </div>
-
-                    <div className={styles.meta}>
-                      <div className={styles.eventInfo}>
-                        <span className={styles.label}>
-                          {translation.label}
-                        </span>
-
-                        <div className={styles.titleRow}>
-                          <h3>{translation.title}</h3>
-
-                          <time
-                            className={styles.eventDate}
-                            dateTime={event.reservationDate}
-                          >
-                            {formatEventDate(event.reservationDate)}
-                          </time>
-                        </div>
-                      </div>
-
-                      <span className={styles.arrow} aria-hidden="true">
-                        ↗
-                      </span>
-                    </div>
-                  </Link>
+                  )}
                 </article>
               </Reveal>
             );

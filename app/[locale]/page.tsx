@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { getCurrentUser } from "../../lib/supabase/server";
+import { getUpcomingEvents } from "../../lib/events-server";
 
 import HeroVideo from "./HeroVideo";
 import HomeHeader from "./HomeHeader";
 import Reveal from "./Reveal";
-import UpcomingEvents, { getUpcomingEvents } from "./UpcomingEvents";
+import UpcomingEvents from "./UpcomingEvents";
 import CloudinaryImage from "./CloudinaryImage";
 
 import styles from "./page.module.css";
@@ -34,9 +35,7 @@ const ACTION_IMAGES = {
 
 const OCCASION_IMAGES = [
   "https://res.cloudinary.com/dznyfk4z6/image/upload/v1795599180/IMG_9232_aooaxy.webp",
-
   "https://res.cloudinary.com/dznyfk4z6/image/upload/v1795599180/IMG_8693_miu17k.webp",
-
   "https://res.cloudinary.com/dznyfk4z6/image/upload/v1795599180/IMG_5790_rf9ujb.webp",
 ];
 
@@ -64,29 +63,25 @@ export default async function HomePage({ params }: Props) {
 
   const currentLocale = locale as Locale;
 
-  const [messages, user] = await Promise.all([
+  const [messages, user, upcomingEvents] = await Promise.all([
     currentLocale === "bg"
       ? import("../../messages/bg.json").then((module) => module.default)
       : import("../../messages/en.json").then((module) => module.default),
 
     getCurrentUser(),
+    getUpcomingEvents(),
   ]);
-
-  const upcomingEvents = getUpcomingEvents();
 
   const hasUpcomingEvents = upcomingEvents.length > 0;
 
   return (
     <main className={styles.main}>
-      {/* =========================
-          HERO
-      ========================= */}
+      {/* HERO */}
 
       <section className={styles.hero}>
         <HeroVideo />
 
         <div className={styles.heroOverlay} />
-
         <div className={styles.heroGlow} />
 
         <HomeHeader
@@ -134,15 +129,11 @@ export default async function HomePage({ params }: Props) {
         </div>
       </section>
 
-      {/* =========================
-          UPCOMING EVENTS
-      ========================= */}
+      {/* UPCOMING EVENTS */}
 
       <UpcomingEvents locale={currentLocale} upcomingEvents={upcomingEvents} />
 
-      {/* =========================
-          RESERVATION / MENU
-      ========================= */}
+      {/* RESERVATION / MENU */}
 
       <section id="booking" className={styles.actionsSection}>
         <Reveal>
@@ -238,9 +229,7 @@ export default async function HomePage({ params }: Props) {
         </div>
       </section>
 
-      {/* =========================
-          SPECIAL OCCASIONS
-      ========================= */}
+      {/* SPECIAL OCCASIONS */}
 
       <section id="events" className={sectionStyles.eventsSection}>
         <div className={sectionStyles.sectionContainer}>
@@ -289,9 +278,7 @@ export default async function HomePage({ params }: Props) {
         </div>
       </section>
 
-      {/* =========================
-          CONTACT
-      ========================= */}
+      {/* CONTACT */}
 
       <section id="contact" className={sectionStyles.contactSection}>
         <div className={sectionStyles.contactGrid}>
@@ -365,9 +352,7 @@ export default async function HomePage({ params }: Props) {
         </div>
       </section>
 
-      {/* =========================
-          FOOTER
-      ========================= */}
+      {/* FOOTER */}
 
       <footer className={sectionStyles.footer}>
         <div className={sectionStyles.footerInner}>

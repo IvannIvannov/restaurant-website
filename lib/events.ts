@@ -5,55 +5,66 @@ export type ReservationSelection = {
   event: string;
 };
 
-const events = [
-  {
-    reservationDate: "2026-12-10",
-    slug: "kris-siyana",
-    image:
-      "https://res.cloudinary.com/dznyfk4z6/image/upload/v1795178275/1778273826853817_wftys1.jpg",
-    imagePosition: "kris",
-    bg: {
-      label: "Музика на живо",
-      title: "Крис и Сияна",
-    },
-    en: {
-      label: "Live music",
-      title: "Kris & Siyana",
-    },
-  },
-  {
-    reservationDate: "2026-12-18",
-    slug: "aris-zarimis",
-    image:
-      "https://res.cloudinary.com/dznyfk4z6/image/upload/v1795177646/469755063_122197107638165889_6318541981461741598_n_nnsj5x.webp",
-    imagePosition: "default",
-    bg: {
-      label: "Музика на живо",
-      title: "Арис Заримис",
-    },
-    en: {
-      label: "Live music",
-      title: "Aris Zarimis",
-    },
-  },
-  {
-    reservationDate: "2026-12-31",
-    slug: "new-years-eve",
-    image:
-      "https://res.cloudinary.com/dznyfk4z6/image/upload/v1795178955/ca02825e-0b07-4194-9e89-3df6445c6dbf_mh5b1t.png",
-    imagePosition: "default",
-    bg: {
-      label: "Специална вечер",
-      title: "Новогодишна вечер",
-    },
-    en: {
-      label: "Special evening",
-      title: "New Year's Eve",
-    },
-  },
-];
+export type EventRow = {
+  id: string;
+  slug: string;
+  event_date: string;
+  start_time: string | null;
+  title_bg: string;
+  title_en: string;
+  label_bg: string;
+  label_en: string;
+  image_url: string;
+  image_position: "default" | "kris";
+  published: boolean;
+  reservations_enabled: boolean;
+  archived: boolean;
+};
 
-export type UpcomingEvent = (typeof events)[number];
+export type UpcomingEvent = {
+  id: string;
+  slug: string;
+  reservationDate: string;
+  startTime: string | null;
+  image: string;
+  imagePosition: "default" | "kris";
+  reservationsEnabled: boolean;
+
+  bg: {
+    title: string;
+    label: string;
+  };
+
+  en: {
+    title: string;
+    label: string;
+  };
+};
+
+export const EVENT_FIELDS =
+  "id,slug,event_date,start_time,title_bg,title_en,label_bg,label_en,image_url,image_position,published,reservations_enabled,archived";
+
+export function toUpcomingEvent(row: EventRow): UpcomingEvent {
+  return {
+    id: row.id,
+    slug: row.slug,
+    reservationDate: row.event_date,
+    startTime: row.start_time?.slice(0, 5) ?? null,
+    image: row.image_url,
+    imagePosition: row.image_position,
+    reservationsEnabled: row.reservations_enabled,
+
+    bg: {
+      title: row.title_bg,
+      label: row.label_bg,
+    },
+
+    en: {
+      title: row.title_en,
+      label: row.label_en,
+    },
+  };
+}
 
 const sofiaDateFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Sofia",
@@ -65,35 +76,15 @@ const sofiaDateFormatter = new Intl.DateTimeFormat("en-CA", {
 export function getSofiaDate(now = new Date()): string {
   const parts = sofiaDateFormatter.formatToParts(now);
 
-  const year = parts.find((part) => part.type === "year")?.value;
-  const month = parts.find((part) => part.type === "month")?.value;
-  const day = parts.find((part) => part.type === "day")?.value;
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
 
-  return `${year}-${month}-${day}`;
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
-export function getUpcomingEvents(now = new Date()): UpcomingEvent[] {
-  const today = getSofiaDate(now);
-
-  return events
-    .filter((event) => event.reservationDate >= today)
-    .sort((a, b) => a.reservationDate.localeCompare(b.reservationDate));
-}
-
-export function getReservationEvent(
-  selection: ReservationSelection | null | undefined,
-  now = new Date(),
-): UpcomingEvent | null {
-  if (!selection) {
-    return null;
-  }
-
-  return (
-    getUpcomingEvents(now).find(
-      (event) =>
-        event.slug === selection.event &&
-        event.reservationDate === selection.date,
-    ) ?? null
+export function isEventImageUrl(value: string) {
+  return /^https:\/\/res\.cloudinary\.com\/(dznyfk4z6|mxjelcos)\/image\/upload\/v\d+\/[A-Za-z0-9_./%-]+\.(jpg|jpeg|png|webp|avif|heic|heif)$/i.test(
+    value,
   );
 }
 
@@ -103,14 +94,12 @@ export function readReservationSelection(
   const date = params.get("date");
   const event = params.get("event");
 
-  if (date === null && event === null) {
-    return null;
-  }
-
-  return {
-    date: date ?? "",
-    event: event ?? "",
-  };
+  return date === null && event === null
+    ? null
+    : {
+        date: date ?? "",
+        event: event ?? "",
+      };
 }
 
 export function getReservationPath(
@@ -123,12 +112,7 @@ export function getReservationPath(
     return path;
   }
 
-  const params = new URLSearchParams({
-    date: selection.date,
-    event: selection.event,
-  });
-
-  return `${path}?${params.toString()}`;
+  return `${path}?${new URLSearchParams(selection).toString()}`;
 }
 
 export function getReservationNote(

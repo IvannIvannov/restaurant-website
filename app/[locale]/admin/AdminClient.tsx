@@ -1,13 +1,11 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
-
 import { Fragment, useEffect, useMemo, useState } from "react";
 
 import { createClient } from "../../../lib/supabase/client";
 
 import AdminStatusSelect from "./AdminStatusSelect";
+import AdminShell from "./AdminShell";
 
 import {
   AdminPeriodSelect,
@@ -41,9 +39,6 @@ type Props = {
   locale: Locale;
   adminName: string;
 };
-
-const LOGO_URL =
-  "https://res.cloudinary.com/dznyfk4z6/image/upload/c_limit,w_320/q_auto:good/f_auto/v1795081820/MAZU_Bar_Restaurant_Logo_eiqi6g.png";
 
 const PAGE_SIZE = 12;
 
@@ -269,7 +264,6 @@ async function getReservations(signal: AbortSignal): Promise<Reservation[]> {
   const supabase = createClient();
 
   const reservations: Reservation[] = [];
-
   const batchSize = 500;
 
   for (let from = 0; ; from += batchSize) {
@@ -306,31 +300,21 @@ export default function AdminClient({ locale, adminName }: Props) {
   const intlLocale = locale === "bg" ? "bg-BG" : "en-GB";
 
   const [reservations, setReservations] = useState<Reservation[]>([]);
-
   const [today, setToday] = useState(sofiaDate);
 
   const [loading, setLoading] = useState(true);
-
   const [reload, setReload] = useState(0);
-
   const [loadError, setLoadError] = useState(false);
 
   const [notice, setNotice] = useState<"updated" | "updateFailed" | null>(null);
 
   const [search, setSearch] = useState("");
-
   const [period, setPeriod] = useState<Period>("all");
-
   const [date, setDate] = useState("");
-
   const [status, setStatus] = useState<Filter>("all");
-
   const [activeOnly, setActiveOnly] = useState(false);
-
   const [page, setPage] = useState(1);
-
   const [expanded, setExpanded] = useState<string | null>(null);
-
   const [updating, setUpdating] = useState<string | null>(null);
 
   useEffect(() => {
@@ -414,7 +398,6 @@ export default function AdminClient({ locale, adminName }: Props) {
 
   const filtered = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-
     const digits = term.replace(/\D/g, "");
 
     return reservations
@@ -456,9 +439,9 @@ export default function AdminClient({ locale, adminName }: Props) {
             row.phone.replace(/\D/g, "").includes(digits))
         );
       })
+
       .sort((a, b) => {
         const aPast = a.reservation_date < today;
-
         const bPast = b.reservation_date < today;
 
         if (aPast !== bPast) {
@@ -600,263 +583,245 @@ export default function AdminClient({ locale, adminName }: Props) {
   ];
 
   return (
-    <main className={styles.main}>
-      <aside className={styles.sidebar}>
-        <Link
-          href={`/${locale}`}
-          className={styles.brand}
-          prefetch={false}
-          aria-label={`MAZU — ${t.site}`}
+    <AdminShell locale={locale} adminName={adminName} active="reservations">
+      <div className={styles.content}>
+        <section
+          id="overview"
+          className={styles.overview}
+          aria-label={t.overview}
         >
-          <Image
-            src={LOGO_URL}
-            alt="MAZU Bar Restaurant"
-            width={320}
-            height={320}
-            unoptimized
-            loading="eager"
-            className={styles.brandLogo}
-          />
-        </Link>
+          <div className={styles.heading}>
+            <div>
+              <p className={styles.currentDate}>
+                {formatDay(today, {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}
+              </p>
 
-        <nav className={styles.nav} aria-label={t.navigation}>
-          <a href="#overview" className={styles.navLink}>
-            <span aria-hidden="true">▦</span>
+              <h1>{t.title}</h1>
+            </div>
 
-            {t.overview}
-          </a>
-
-          <a
-            href="#reservations"
-            className={`${styles.navLink} ${styles.navActive}`}
-          >
-            <span aria-hidden="true">☷</span>
-
-            {t.title}
-          </a>
-        </nav>
-
-        <div className={styles.sidebarBottom}>
-          <Link
-            className={styles.navLink}
-            href={`/${locale}/account`}
-            prefetch={false}
-          >
-            <span aria-hidden="true">○</span>
-
-            {t.account}
-          </Link>
-
-          <Link className={styles.navLink} href={`/${locale}`} prefetch={false}>
-            <span className={styles.externalMark} aria-hidden="true" />
-
-            {t.site}
-          </Link>
-        </div>
-      </aside>
-
-      <div className={styles.workspace}>
-        <header className={styles.topbar}>
-          <div className={styles.topbarTitle}>{t.workspace}</div>
-
-          <div className={styles.topbarActions}>
-            <nav className={styles.languages} aria-label={t.language}>
-              <Link
-                href="/bg/admin"
-                aria-current={locale === "bg" ? "page" : undefined}
-              >
-                BG
-              </Link>
-
-              <Link
-                href="/en/admin"
-                aria-current={locale === "en" ? "page" : undefined}
-              >
-                EN
-              </Link>
-            </nav>
-
-            <Link
-              href={`/${locale}/account`}
-              className={styles.identity}
-              prefetch={false}
+            <button
+              type="button"
+              className={styles.refresh}
+              onClick={refresh}
+              disabled={loading || updating !== null}
             >
-              <span className={styles.avatar} aria-hidden="true">
-                {(adminName.trim()[0] || "M").toUpperCase()}
-              </span>
+              <span aria-hidden="true">↻</span>
 
-              <span className={styles.identityText}>
-                <strong>{adminName || t.admin}</strong>
-
-                <small>{t.admin}</small>
-              </span>
-            </Link>
+              {loading ? t.refreshing : t.refresh}
+            </button>
           </div>
-        </header>
 
-        <div className={styles.content}>
-          <section
-            id="overview"
-            className={styles.overview}
-            aria-label={t.overview}
-          >
-            <div className={styles.heading}>
+          <div className={styles.metrics}>
+            {metricCards.map((metric) => (
+              <button
+                key={metric.label}
+                type="button"
+                className={`${styles.metric} ${styles[metric.tone]}`}
+                onClick={metric.onClick}
+                disabled={!dataAvailable}
+              >
+                <span className={styles.metricLabel}>{metric.label}</span>
+
+                <strong>{dataAvailable ? metric.value : "—"}</strong>
+
+                <span className={styles.metricHint}>
+                  {metric.hint}
+
+                  <span className={styles.metricArrow} aria-hidden="true" />
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <section className={styles.weekPanel} aria-labelledby="week-title">
+            <div className={styles.sectionHeading}>
               <div>
-                <p className={styles.currentDate}>
-                  {formatDay(today, {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </p>
+                <h2 id="week-title">{t.week}</h2>
 
-                <h1>{t.title}</h1>
+                <p>{t.weekHelp}</p>
               </div>
+
+              <span className={styles.legend}>
+                <i aria-hidden="true" />
+
+                {t.guestsExpected}
+              </span>
+            </div>
+
+            <div className={styles.weekGrid}>
+              {stats.days.map((day) => (
+                <button
+                  key={day.day}
+                  type="button"
+                  className={`${styles.day} ${
+                    day.day === today ? styles.dayToday : ""
+                  }`}
+                  disabled={!dataAvailable}
+                  onClick={() => quickFilter("all", "all", day.day, true)}
+                  aria-label={`${formatDay(day.day)} — ${day.guests} ${t.guestsExpected}, ${day.count} ${t.results}`}
+                >
+                  <span className={styles.dayName}>
+                    {day.day === today
+                      ? t.today
+                      : formatDay(day.day, {
+                          weekday: "short",
+                        })}
+                  </span>
+
+                  <span className={styles.dayDate}>
+                    {formatDay(day.day, {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </span>
+
+                  <strong>{dataAvailable ? day.guests : "—"}</strong>
+
+                  <span className={styles.barTrack}>
+                    <span
+                      style={{
+                        width: `${
+                          dataAvailable ? (day.guests / peakGuests) * 100 : 0
+                        }%`,
+                      }}
+                    />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </section>
+
+        <section
+          id="reservations"
+          className={styles.reservationPanel}
+          aria-labelledby="reservations-title"
+        >
+          <div className={styles.listHeading}>
+            <h2 id="reservations-title">{t.list}</h2>
+
+            <span className={styles.resultCount} aria-live="polite">
+              {dataAvailable ? filtered.length : "—"} {t.results}
+            </span>
+          </div>
+
+          <div className={styles.toolbar}>
+            <label className={styles.searchField}>
+              <span>{t.search}</span>
+
+              <input
+                type="search"
+                value={search}
+                placeholder={t.searchPlaceholder}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+
+            <AdminPeriodSelect
+              value={date ? "all" : period}
+              label={t.period}
+              labels={t}
+              onChange={(nextPeriod) => {
+                setPeriod(nextPeriod);
+                setDate("");
+                setPage(1);
+              }}
+            />
+
+            <AdminDatePicker
+              value={date}
+              today={today}
+              locale={locale}
+              label={t.exactDate}
+              onChange={(nextDate) => {
+                setDate(nextDate);
+                setPeriod("all");
+                setPage(1);
+              }}
+            />
+
+            <button
+              type="button"
+              className={styles.clear}
+              onClick={resetFilters}
+            >
+              {t.reset}
+            </button>
+          </div>
+
+          <div className={styles.filters} aria-label={t.status}>
+            {(["all", ...STATUSES] as Filter[]).map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={
+                  status === item && !activeOnly
+                    ? styles.filterActive
+                    : styles.filter
+                }
+                aria-pressed={status === item && !activeOnly}
+                onClick={() => {
+                  setStatus(item);
+                  setActiveOnly(false);
+                  setPage(1);
+                }}
+              >
+                {t[item]}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              className={activeOnly ? styles.filterActive : styles.filter}
+              aria-pressed={activeOnly}
+              onClick={() => {
+                setStatus("all");
+                setActiveOnly((value) => !value);
+                setPage(1);
+              }}
+            >
+              {t.active}
+            </button>
+          </div>
+
+          {notice && (
+            <p
+              role={notice === "updateFailed" ? "alert" : "status"}
+              className={
+                notice === "updateFailed" ? styles.error : styles.success
+              }
+            >
+              {t[notice]}
+            </p>
+          )}
+
+          {loading ? (
+            <div className={styles.empty} role="status">
+              {t.loading}
+            </div>
+          ) : loadError ? (
+            <div className={styles.empty} role="alert">
+              <p>{t.failed}</p>
 
               <button
                 type="button"
                 className={styles.refresh}
                 onClick={refresh}
-                disabled={loading || updating !== null}
               >
-                <span aria-hidden="true">↻</span>
-
-                {loading ? t.refreshing : t.refresh}
+                {t.refresh}
               </button>
             </div>
-
-            <div className={styles.metrics}>
-              {metricCards.map((metric) => (
-                <button
-                  key={metric.label}
-                  type="button"
-                  className={`${styles.metric} ${styles[metric.tone]}`}
-                  onClick={metric.onClick}
-                  disabled={!dataAvailable}
-                >
-                  <span className={styles.metricLabel}>{metric.label}</span>
-
-                  <strong>{dataAvailable ? metric.value : "—"}</strong>
-
-                  <span className={styles.metricHint}>
-                    {metric.hint}
-
-                    <span className={styles.metricArrow} aria-hidden="true" />
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <section className={styles.weekPanel} aria-labelledby="week-title">
-              <div className={styles.sectionHeading}>
-                <div>
-                  <h2 id="week-title">{t.week}</h2>
-
-                  <p>{t.weekHelp}</p>
-                </div>
-
-                <span className={styles.legend}>
-                  <i aria-hidden="true" />
-
-                  {t.guestsExpected}
-                </span>
-              </div>
-
-              <div className={styles.weekGrid}>
-                {stats.days.map((day) => (
-                  <button
-                    key={day.day}
-                    type="button"
-                    className={`${styles.day} ${
-                      day.day === today ? styles.dayToday : ""
-                    }`}
-                    disabled={!dataAvailable}
-                    onClick={() => quickFilter("all", "all", day.day, true)}
-                    aria-label={`${formatDay(day.day)} — ${day.guests} ${t.guestsExpected}, ${day.count} ${t.results}`}
-                  >
-                    <span className={styles.dayName}>
-                      {day.day === today
-                        ? t.today
-                        : formatDay(day.day, {
-                            weekday: "short",
-                          })}
-                    </span>
-
-                    <span className={styles.dayDate}>
-                      {formatDay(day.day, {
-                        day: "numeric",
-                        month: "short",
-                      })}
-                    </span>
-
-                    <strong>{dataAvailable ? day.guests : "—"}</strong>
-
-                    <span className={styles.barTrack}>
-                      <span
-                        style={{
-                          width: `${
-                            dataAvailable ? (day.guests / peakGuests) * 100 : 0
-                          }%`,
-                        }}
-                      />
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          </section>
-
-          <section
-            id="reservations"
-            className={styles.reservationPanel}
-            aria-labelledby="reservations-title"
-          >
-            <div className={styles.listHeading}>
-              <h2 id="reservations-title">{t.list}</h2>
-
-              <span className={styles.resultCount} aria-live="polite">
-                {dataAvailable ? filtered.length : "—"} {t.results}
-              </span>
-            </div>
-
-            <div className={styles.toolbar}>
-              <label className={styles.searchField}>
-                <span>{t.search}</span>
-
-                <input
-                  type="search"
-                  value={search}
-                  placeholder={t.searchPlaceholder}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPage(1);
-                  }}
-                />
-              </label>
-
-              <AdminPeriodSelect
-                value={date ? "all" : period}
-                label={t.period}
-                labels={t}
-                onChange={(nextPeriod) => {
-                  setPeriod(nextPeriod);
-                  setDate("");
-                  setPage(1);
-                }}
-              />
-
-              <AdminDatePicker
-                value={date}
-                today={today}
-                locale={locale}
-                label={t.exactDate}
-                onChange={(nextDate) => {
-                  setDate(nextDate);
-                  setPeriod("all");
-                  setPage(1);
-                }}
-              />
+          ) : visible.length === 0 ? (
+            <div className={styles.empty}>
+              {t.empty}
 
               <button
                 type="button"
@@ -866,277 +831,199 @@ export default function AdminClient({ locale, adminName }: Props) {
                 {t.reset}
               </button>
             </div>
+          ) : (
+            <>
+              <div className={styles.tableWrap}>
+                <table className={styles.table} aria-label={t.list}>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t.guest}</th>
 
-            <div className={styles.filters} aria-label={t.status}>
-              {(["all", ...STATUSES] as Filter[]).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className={
-                    status === item && !activeOnly
-                      ? styles.filterActive
-                      : styles.filter
-                  }
-                  aria-pressed={status === item && !activeOnly}
-                  onClick={() => {
-                    setStatus(item);
-                    setActiveOnly(false);
-                    setPage(1);
-                  }}
-                >
-                  {t[item]}
-                </button>
-              ))}
+                      <th scope="col">{t.arrival}</th>
 
-              <button
-                type="button"
-                className={activeOnly ? styles.filterActive : styles.filter}
-                aria-pressed={activeOnly}
-                onClick={() => {
-                  setStatus("all");
-                  setActiveOnly((value) => !value);
-                  setPage(1);
-                }}
-              >
-                {t.active}
-              </button>
-            </div>
+                      <th scope="col">
+                        {t.guests} / {t.zone}
+                      </th>
 
-            {notice && (
-              <p
-                role={notice === "updateFailed" ? "alert" : "status"}
-                className={
-                  notice === "updateFailed" ? styles.error : styles.success
-                }
-              >
-                {t[notice]}
-              </p>
-            )}
+                      <th scope="col">{t.status}</th>
 
-            {loading ? (
-              <div className={styles.empty} role="status">
-                {t.loading}
-              </div>
-            ) : loadError ? (
-              <div className={styles.empty} role="alert">
-                <p>{t.failed}</p>
+                      <th scope="col">{t.actions}</th>
+                    </tr>
+                  </thead>
 
-                <button
-                  type="button"
-                  className={styles.refresh}
-                  onClick={refresh}
-                >
-                  {t.refresh}
-                </button>
-              </div>
-            ) : visible.length === 0 ? (
-              <div className={styles.empty}>
-                {t.empty}
+                  <tbody>
+                    {visible.map((row) => {
+                      const isExpanded = expanded === row.id;
 
-                <button
-                  type="button"
-                  className={styles.clear}
-                  onClick={resetFilters}
-                >
-                  {t.reset}
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className={styles.tableWrap}>
-                  <table className={styles.table} aria-label={t.list}>
-                    <thead>
-                      <tr>
-                        <th scope="col">{t.guest}</th>
+                      const detailId = `details-${row.id}`;
 
-                        <th scope="col">{t.arrival}</th>
+                      return (
+                        <Fragment key={row.id}>
+                          <tr
+                            className={`${styles.bookingRow} ${
+                              isExpanded ? styles.expandedRow : ""
+                            }`}
+                          >
+                            <td className={styles.customerCell}>
+                              <strong>{row.guest_name}</strong>
 
-                        <th scope="col">
-                          {t.guests} / {t.zone}
-                        </th>
-
-                        <th scope="col">{t.status}</th>
-
-                        <th scope="col">{t.actions}</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {visible.map((row) => {
-                        const isExpanded = expanded === row.id;
-
-                        const detailId = `details-${row.id}`;
-
-                        return (
-                          <Fragment key={row.id}>
-                            <tr
-                              className={`${styles.bookingRow} ${
-                                isExpanded ? styles.expandedRow : ""
-                              }`}
-                            >
-                              <td className={styles.customerCell}>
-                                <strong>{row.guest_name}</strong>
-
-                                {row.phone && (
-                                  <a
-                                    href={`tel:${row.phone.replace(
-                                      /[^+\d]/g,
-                                      "",
-                                    )}`}
-                                  >
-                                    {row.phone}
-                                  </a>
-                                )}
-
-                                {row.email && (
-                                  <a href={`mailto:${row.email}`}>
-                                    {row.email}
-                                  </a>
-                                )}
-
-                                {!row.phone && !row.email && (
-                                  <small>{t.noContact}</small>
-                                )}
-
-                                {row.note && (
-                                  <span className={styles.noteFlag}>
-                                    {t.hasNote}
-                                  </span>
-                                )}
-                              </td>
-
-                              <td>
-                                <span className={styles.mobileLabel}>
-                                  {t.arrival}
-                                </span>
-
-                                <strong>
-                                  {row.reservation_time.slice(0, 5)}
-                                </strong>
-
-                                <small>{formatDay(row.reservation_date)}</small>
-                              </td>
-
-                              <td>
-                                <span className={styles.mobileLabel}>
-                                  {t.guests} / {t.zone}
-                                </span>
-
-                                <strong>
-                                  {row.guests}{" "}
-                                  {t.guests.toLocaleLowerCase(intlLocale)}
-                                </strong>
-
-                                <small>{t[row.seating_preference]}</small>
-                              </td>
-
-                              <td>
-                                <span className={styles.mobileLabel}>
-                                  {t.status}
-                                </span>
-
-                                <span
-                                  className={`${styles.status} ${
-                                    styles[`status_${row.status}`]
-                                  }`}
+                              {row.phone && (
+                                <a
+                                  href={`tel:${row.phone.replace(
+                                    /[^+\d]/g,
+                                    "",
+                                  )}`}
                                 >
-                                  <i aria-hidden="true" />
+                                  {row.phone}
+                                </a>
+                              )}
 
-                                  {t[row.status]}
+                              {row.email && (
+                                <a href={`mailto:${row.email}`}>{row.email}</a>
+                              )}
+
+                              {!row.phone && !row.email && (
+                                <small>{t.noContact}</small>
+                              )}
+
+                              {row.note && (
+                                <span className={styles.noteFlag}>
+                                  {t.hasNote}
                                 </span>
-                              </td>
+                              )}
+                            </td>
 
-                              <td className={styles.actionCell}>
-                                <AdminStatusSelect
-                                  value={row.status}
-                                  labels={t}
-                                  label={`${t.changeStatus} — ${row.guest_name}`}
-                                  disabled={updating !== null}
-                                  onChange={(nextStatus) =>
-                                    void updateStatus(row, nextStatus)
-                                  }
-                                />
+                            <td>
+                              <span className={styles.mobileLabel}>
+                                {t.arrival}
+                              </span>
 
-                                <button
-                                  type="button"
-                                  className={styles.detailsButton}
-                                  aria-expanded={isExpanded}
-                                  aria-controls={
-                                    isExpanded ? detailId : undefined
-                                  }
-                                  onClick={() =>
-                                    setExpanded(isExpanded ? null : row.id)
-                                  }
-                                >
-                                  {isExpanded ? t.hideDetails : t.details}
+                              <strong>
+                                {row.reservation_time.slice(0, 5)}
+                              </strong>
 
-                                  <span aria-hidden="true">
-                                    {isExpanded ? "−" : "+"}
-                                  </span>
-                                </button>
+                              <small>{formatDay(row.reservation_date)}</small>
+                            </td>
+
+                            <td>
+                              <span className={styles.mobileLabel}>
+                                {t.guests} / {t.zone}
+                              </span>
+
+                              <strong>
+                                {row.guests}{" "}
+                                {t.guests.toLocaleLowerCase(intlLocale)}
+                              </strong>
+
+                              <small>{t[row.seating_preference]}</small>
+                            </td>
+
+                            <td>
+                              <span className={styles.mobileLabel}>
+                                {t.status}
+                              </span>
+
+                              <span
+                                className={`${styles.status} ${
+                                  styles[`status_${row.status}`]
+                                }`}
+                              >
+                                <i aria-hidden="true" />
+
+                                {t[row.status]}
+                              </span>
+                            </td>
+
+                            <td className={styles.actionCell}>
+                              <AdminStatusSelect
+                                value={row.status}
+                                labels={t}
+                                label={`${t.changeStatus} — ${row.guest_name}`}
+                                disabled={updating !== null}
+                                onChange={(nextStatus) =>
+                                  void updateStatus(row, nextStatus)
+                                }
+                              />
+
+                              <button
+                                type="button"
+                                className={styles.detailsButton}
+                                aria-expanded={isExpanded}
+                                aria-controls={
+                                  isExpanded ? detailId : undefined
+                                }
+                                onClick={() =>
+                                  setExpanded(isExpanded ? null : row.id)
+                                }
+                              >
+                                {isExpanded ? t.hideDetails : t.details}
+
+                                <span aria-hidden="true">
+                                  {isExpanded ? "−" : "+"}
+                                </span>
+                              </button>
+                            </td>
+                          </tr>
+
+                          {isExpanded && (
+                            <tr id={detailId} className={styles.detailRow}>
+                              <td colSpan={5}>
+                                <div className={styles.detailGrid}>
+                                  <div>
+                                    <h3>{t.note}</h3>
+
+                                    <p>{row.note || t.noNote}</p>
+                                  </div>
+
+                                  <div>
+                                    <h3>{t.created}</h3>
+
+                                    <p>{formatCreated(row.created_at)}</p>
+                                  </div>
+                                </div>
                               </td>
                             </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
 
-                            {isExpanded && (
-                              <tr id={detailId} className={styles.detailRow}>
-                                <td colSpan={5}>
-                                  <div className={styles.detailGrid}>
-                                    <div>
-                                      <h3>{t.note}</h3>
+              <div className={styles.pagination}>
+                <span>
+                  {t.page} {currentPage} {t.of} {pageCount}
+                </span>
 
-                                      <p>{row.note || t.noNote}</p>
-                                    </div>
+                <div>
+                  <button
+                    type="button"
+                    disabled={currentPage === 1}
+                    onClick={() => {
+                      setPage(currentPage - 1);
+                      setExpanded(null);
+                    }}
+                  >
+                    ← {t.previous}
+                  </button>
 
-                                    <div>
-                                      <h3>{t.created}</h3>
-
-                                      <p>{formatCreated(row.created_at)}</p>
-                                    </div>
-                                  </div>
-                                </td>
-                              </tr>
-                            )}
-                          </Fragment>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                  <button
+                    type="button"
+                    disabled={currentPage === pageCount}
+                    onClick={() => {
+                      setPage(currentPage + 1);
+                      setExpanded(null);
+                    }}
+                  >
+                    {t.next} →
+                  </button>
                 </div>
-
-                <div className={styles.pagination}>
-                  <span>
-                    {t.page} {currentPage} {t.of} {pageCount}
-                  </span>
-
-                  <div>
-                    <button
-                      type="button"
-                      disabled={currentPage === 1}
-                      onClick={() => {
-                        setPage(currentPage - 1);
-                        setExpanded(null);
-                      }}
-                    >
-                      ← {t.previous}
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={currentPage === pageCount}
-                      onClick={() => {
-                        setPage(currentPage + 1);
-                        setExpanded(null);
-                      }}
-                    >
-                      {t.next} →
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-          </section>
-        </div>
+              </div>
+            </>
+          )}
+        </section>
       </div>
-    </main>
+    </AdminShell>
   );
 }
