@@ -1,133 +1,95 @@
+/* Reservation modal overlay */
+
 .overlay {
     position: fixed;
     inset: 0;
-
     z-index: 920;
 
     display: flex;
     align-items: center;
     justify-content: center;
 
+    padding: 20px;
+
     overflow: hidden;
+    overscroll-behavior: contain;
 
-    padding: 22px;
+    background: rgba(18, 27, 21, 0.56);
 
-    background:
-        rgba(12,
-            15,
-            12,
-            0.6);
-
-    backdrop-filter:
-        blur(18px);
-
-    -webkit-backdrop-filter:
-        blur(18px);
-
-    overscroll-behavior:
-        contain;
-
-    animation:
-        overlayIn 0.25s ease both;
+    animation: overlayIn 180ms ease-out;
 }
 
 .modal {
     position: relative;
 
-    width:
-        min(1180px,
-            calc(100vw - 44px));
+    display: flex;
+    flex-direction: column;
 
-    height:
-        min(860px,
-            calc(100dvh - 44px));
+    width: min(1060px, 100%);
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
 
     overflow: hidden;
 
-    border:
-        1px solid rgba(255,
-            255,
-            255,
-            0.14);
+    border: 0;
+    border-radius: 16px;
 
-    border-radius:
-        22px;
+    background: #f9f7f2;
 
-    background:
-        #f0ebe2;
+    box-shadow: 0 20px 70px rgba(20, 30, 22, 0.18);
 
-    box-shadow:
-        0 36px 100px rgba(0,
-            0,
-            0,
-            0.38);
-
-    animation:
-        modalIn 0.4s cubic-bezier(0.22,
-            1,
-            0.36,
-            1) both;
+    animation: modalIn 240ms ease-out;
 }
 
 .closeButton {
     position: absolute;
 
     top: 18px;
-    right: 18px;
+    right: 20px;
 
     z-index: 100;
 
-    display: flex;
+    display: grid;
 
     width: 42px;
     height: 42px;
 
-    align-items: center;
-    justify-content: center;
+    place-items: center;
 
-    border:
-        1px solid rgba(65,
-            88,
-            67,
-            0.14);
+    padding: 0;
 
+    border: 0;
     border-radius: 50%;
 
-    background:
-        rgba(255,
-            255,
-            255,
-            0.75);
+    background: #f9f7f2;
 
-    color: #202520;
+    color: #252e26;
 
-    font-size: 25px;
-    font-weight: 300;
+    font-family: var(--font-body);
+    font-size: 26px;
+    font-weight: 400;
     line-height: 1;
 
     cursor: pointer;
 
-    box-shadow:
-        0 8px 22px rgba(65,
-            88,
-            67,
-            0.06);
-
-    transition:
-        background 0.25s ease,
-        color 0.25s ease,
-        transform 0.25s ease;
+    transition: background-color 180ms ease;
 }
 
-.closeButton:hover {
-    background:
-        var(--color-accent);
-
-    color: #ffffff;
-
-    transform:
-        scale(1.04);
+.closeButton:focus-visible {
+    outline: 2px solid #a68a4f;
+    outline-offset: 3px;
 }
+
+.modal> :last-child {
+    min-height: 0;
+
+    flex: 1 1 auto;
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Animation */
 
 @keyframes overlayIn {
     from {
@@ -142,176 +104,78 @@
 @keyframes modalIn {
     from {
         opacity: 0;
-
-        transform:
-            translateY(16px) scale(0.985);
+        transform: translateY(8px);
     }
 
     to {
         opacity: 1;
-
-        transform:
-            translateY(0) scale(1);
+        transform: translateY(0);
     }
 }
 
-/* TABLET */
+/* Desktop interactions */
+
+@media (hover: hover) and (pointer: fine) {
+    .closeButton:hover {
+        background: #eaece5;
+    }
+}
+
+/* Tablet */
 
 @media (max-width: 800px) {
+    .overlay {
+        padding: 14px;
+    }
+
+    .modal {
+        max-height: calc(100vh - 28px);
+        max-height: calc(100dvh - 28px);
+    }
+
+    .closeButton {
+        top: 12px;
+        right: 12px;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 520px) {
     .overlay {
         padding: 10px;
     }
 
     .modal {
-        width:
-            calc(100vw - 20px);
-
-        height:
-            calc(100dvh - 20px);
-
-        overflow: hidden;
-
-        border-radius:
-            18px;
-    }
-
-    .closeButton {
-        top: 13px;
-        right: 13px;
-
-        width: 39px;
-        height: 39px;
-    }
-}
-
-/* MOBILE */
-
-@media (max-width: 520px) {
-    .overlay {
-        align-items: stretch;
-
-        overflow: hidden;
-
-        padding: 0;
-
-        background:
-            rgba(12,
-                15,
-                12,
-                0.66);
-    }
-
-    .modal {
-        width: 100vw;
-
-        height: 100dvh;
-        max-height: 100dvh;
-
-        overflow: hidden;
-
-        border: 0;
-        border-radius: 0;
-
-        background:
-            #f0ebe2;
-
-        box-shadow: none;
-    }
-
-    /*
-     * ReservationClient е последният child в modal-а.
-     * Той става единствената scroll зона на телефона.
-     */
-    .modal>*:last-child {
         width: 100%;
 
-        height: 100%;
-        min-height: 0;
+        max-height: calc(100vh - 20px);
+        max-height: calc(100dvh - 20px);
 
-        overflow-x: hidden;
-        overflow-y: auto !important;
-
-        overscroll-behavior-y:
-            contain;
-
-        -webkit-overflow-scrolling:
-            touch;
-
-        scrollbar-width:
-            none;
-    }
-
-    .modal>*:last-child::-webkit-scrollbar {
-        display: none;
-    }
-
-    /*
-     * Премахваме вътрешния nested scroll.
-     * Така цялата reservation форма се движи като една страница.
-     */
-    .modal>*:last-child>* {
-        height: auto !important;
-
-        min-height: 100%;
-
-        overflow:
-            visible !important;
+        border-radius: 12px;
     }
 
     .closeButton {
-        position: fixed;
-
-        top:
-            max(10px,
-                env(safe-area-inset-top));
-
+        top: 10px;
         right: 10px;
 
-        z-index: 200;
+        width: 40px;
+        height: 40px;
 
-        width: 38px;
-        height: 38px;
+        font-size: 25px;
+    }
 
-        border-color:
-            rgba(65,
-                88,
-                67,
-                0.12);
+    .modal> :last-child {
+        width: 100%;
 
-        background:
-            rgba(255,
-                255,
-                255,
-                0.9);
+        overflow-x: hidden;
+        overflow-y: auto;
 
-        font-size: 22px;
-
-        box-shadow:
-            0 6px 18px rgba(65,
-                88,
-                67,
-                0.1);
-
-        backdrop-filter:
-            blur(10px);
-
-        -webkit-backdrop-filter:
-            blur(10px);
+        -webkit-overflow-scrolling: touch;
     }
 }
 
-/* SMALL MOBILE */
-
-@media (max-width: 380px) {
-    .closeButton {
-        width: 36px;
-        height: 36px;
-
-        font-size: 21px;
-    }
-}
-
-/* REDUCED MOTION */
+/* Accessibility */
 
 @media (prefers-reduced-motion: reduce) {
 
