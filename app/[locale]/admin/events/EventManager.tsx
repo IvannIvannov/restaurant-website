@@ -1030,7 +1030,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
             <p className={styles.empty}>{t.empty}</p>
           ) : (
             <div className={styles.grid}>
-              {filtered.map((row) => (
+              {filtered.map((row, index) => (
                 <article key={row.id} className={styles.card}>
                   <div className={styles.photo}>
                     <CloudinaryImage
@@ -1039,6 +1039,8 @@ export default function EventManager({ locale }: { locale: Locale }) {
                       fill
                       sizes="(max-width: 700px) 85vw, 320px"
                       quality={70}
+                      loading={index < 4 ? "eager" : "lazy"}
+                      decoding="async"
                       style={{
                         objectFit: "cover",
                         objectPosition:
