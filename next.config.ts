@@ -17,6 +17,12 @@ const nextConfig: NextConfig = {
         hostname: "res.cloudinary.com",
         pathname: "/mxjelcos/**",
       },
+      {
+        protocol: "https",
+        hostname: "cfisagnehyutxgduompu.supabase.co",
+        pathname: "/storage/v1/object/public/event-images/**",
+        search: "",
+      },
     ],
 
     formats: ["image/webp"],

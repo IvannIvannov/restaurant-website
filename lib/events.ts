@@ -41,6 +41,8 @@ export type UpcomingEvent = {
   };
 };
 
+export const EVENT_IMAGE_BUCKET = "event-images";
+
 export const EVENT_FIELDS =
   "id,slug,event_date,start_time,title_bg,title_en,label_bg,label_en,image_url,image_position,published,reservations_enabled,archived";
 
@@ -82,10 +84,23 @@ export function getSofiaDate(now = new Date()): string {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
-export function isEventImageUrl(value: string) {
-  return /^https:\/\/res\.cloudinary\.com\/(dznyfk4z6|mxjelcos)\/image\/upload\/v\d+\/[A-Za-z0-9_./%-]+\.(jpg|jpeg|png|webp|avif|heic|heif)$/i.test(
+export function isSupabaseEventImageUrl(value: string) {
+  return /^https:\/\/cfisagnehyutxgduompu\.supabase\.co\/storage\/v1\/object\/public\/event-images\/[0-9a-f-]{36}\.(jpg|webp)$/.test(
     value,
   );
+}
+
+export function isEventImageUrl(value: string) {
+  if (value.length > 1000) {
+    return false;
+  }
+
+  const isCloudinary =
+    /^https:\/\/res\.cloudinary\.com\/(dznyfk4z6|mxjelcos)\/image\/upload\/v\d+\/[A-Za-z0-9_./%-]+\.(jpg|jpeg|png|webp|avif|heic|heif)$/i.test(
+      value,
+    );
+
+  return isCloudinary || isSupabaseEventImageUrl(value);
 }
 
 export function readReservationSelection(

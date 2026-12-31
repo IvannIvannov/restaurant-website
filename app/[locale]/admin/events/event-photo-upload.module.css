@@ -1,0 +1,314 @@
+.uploader {
+    display: grid;
+
+    min-width: 0;
+
+    gap: 9px;
+}
+
+.label {
+    color: #293d30;
+
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.dropzone {
+    display: flex;
+
+    min-height: 225px;
+
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 14px;
+
+    border: 1.5px dashed #b6c4b8;
+    border-radius: 12px;
+
+    background: #f5f6f2;
+
+    padding: 23px 15px;
+
+    text-align: center;
+
+    transition:
+        background-color 200ms ease,
+        border-color 200ms ease;
+}
+
+.dragging {
+    border-color: #48694f;
+
+    background: #e5eee3;
+}
+
+.icon {
+    display: grid;
+
+    width: 52px;
+    height: 52px;
+
+    flex-shrink: 0;
+
+    place-items: center;
+
+    border-radius: 50%;
+
+    background: #e4ebe1;
+
+    color: #425f48;
+}
+
+.icon svg {
+    display: block;
+
+    width: 25px;
+    height: 25px;
+}
+
+.info {
+    display: grid;
+
+    gap: 6px;
+}
+
+.info strong {
+    color: #293d30;
+
+    font-size: 14px;
+    font-weight: 650;
+
+    line-height: 1.5;
+}
+
+.info small,
+.help {
+    color: #59665d;
+
+    font-size: 12px;
+    font-weight: 400;
+
+    line-height: 1.6;
+}
+
+.actions {
+    display: flex;
+
+    flex-wrap: wrap;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 8px;
+}
+
+.primary,
+.remove {
+    display: inline-flex;
+
+    min-height: 44px;
+
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    padding: 10px 18px;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 650;
+
+    cursor: pointer;
+
+    transition:
+        background-color 180ms ease,
+        transform 180ms ease;
+}
+
+.primary {
+    background: #293d30;
+
+    color: #ffffff;
+}
+
+.remove {
+    background: transparent;
+
+    color: #785343;
+}
+
+.primary:disabled,
+.remove:disabled {
+    opacity: 0.55;
+
+    cursor: not-allowed;
+}
+
+.compact {
+    min-height: 0;
+
+    flex-direction: row;
+    flex-wrap: wrap;
+
+    justify-content: flex-start;
+
+    gap: 12px;
+
+    border-style: solid;
+
+    padding: 15px;
+
+    text-align: left;
+}
+
+.compact .icon {
+    width: 42px;
+    height: 42px;
+}
+
+.compact .info {
+    flex: 1;
+
+    min-width: 110px;
+}
+
+.compact .actions {
+    justify-content: flex-start;
+}
+
+.progress {
+    display: grid;
+
+    gap: 9px;
+
+    padding: 13px 15px;
+
+    border: 1px solid #e2e5df;
+    border-radius: 8px;
+
+    background: #f5f6f2;
+
+    color: #293d30;
+
+    font-size: 13px;
+}
+
+.progressTrack {
+    position: relative;
+
+    width: 100%;
+    height: 5px;
+
+    overflow: hidden;
+
+    border-radius: 10px;
+
+    background: #dce5da;
+}
+
+.progressTrack span {
+    display: block;
+
+    width: 35%;
+    height: 100%;
+
+    border-radius: inherit;
+
+    background: #48694f;
+
+    animation: uploading 1.2s ease-in-out infinite;
+}
+
+@keyframes uploading {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(300%);
+    }
+}
+
+.error,
+.success,
+.help {
+    margin: 0;
+}
+
+.error {
+    padding: 12px;
+
+    border-radius: 8px;
+
+    background: #f9eae6;
+
+    color: #823a2b;
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.success {
+    color: #3b6646;
+
+    font-size: 13px;
+    font-weight: 650;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .primary:hover:not(:disabled) {
+        background: #405747;
+    }
+
+    .remove:hover:not(:disabled) {
+        background: #f3e7df;
+    }
+
+    .primary:active:not(:disabled) {
+        transform: translateY(1px);
+    }
+}
+
+@media (max-width: 640px) {
+    .dropzone {
+        min-height: 210px;
+
+        padding: 18px 13px;
+    }
+
+    .compact {
+        min-height: 0;
+    }
+
+    .compact .actions {
+        width: 100%;
+    }
+
+    .compact .primary {
+        flex: 1;
+    }
+
+    .primary,
+    .remove {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .dropzone,
+    .primary,
+    .remove {
+        transition: none;
+    }
+
+    .progressTrack span {
+        width: 100%;
+        animation: none;
+    }
+}

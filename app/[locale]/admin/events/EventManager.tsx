@@ -15,6 +15,8 @@ import CloudinaryImage from "../../CloudinaryImage";
 
 import { AdminDatePicker } from "../AdminFilters";
 
+import EventPhotoUpload from "./EventPhotoUpload";
+
 import styles from "./event-manager.module.css";
 import adminStyles from "../admin.module.css";
 
@@ -45,6 +47,8 @@ type BookingResult = {
 };
 
 const PAGE_SIZE = 12;
+
+const FILTERS: Filter[] = ["all", "upcoming", "draft", "past", "archived"];
 
 const copy = {
   bg: {
@@ -79,11 +83,6 @@ const copy = {
     time: "Начален час (незадължително)",
     slug: "Адрес на събитието",
 
-    image: "Линк към снимката в Cloudinary",
-    openCloudinary: "Отвори Cloudinary",
-    imageHelp:
-      "Качи снимката в Cloudinary и постави оригиналния HTTPS адрес с версия v…",
-
     framing: "Позиция на снимката",
     center: "Център",
     top: "Горна част",
@@ -106,7 +105,8 @@ const copy = {
 
     failed: "Не успяхме да заредим информацията. Опитай отново.",
 
-    invalid: "Попълни задължителните полета, валидна дата и Cloudinary адрес.",
+    invalid:
+      "Попълни задължителните полета, избери валидна дата и добави снимка.",
 
     duplicate: "Този адрес вече се използва. Избери различен.",
 
@@ -172,12 +172,6 @@ const copy = {
     time: "Start time (optional)",
     slug: "Event URL slug",
 
-    image: "Cloudinary image URL",
-    openCloudinary: "Open Cloudinary",
-
-    imageHelp:
-      "Upload the photo to Cloudinary and paste its original, versioned HTTPS URL (v…).",
-
     framing: "Image positioning",
     center: "Center",
     top: "Upper section",
@@ -199,7 +193,8 @@ const copy = {
 
     failed: "Could not load the information. Please try again.",
 
-    invalid: "Complete the required fields, a valid date and Cloudinary URL.",
+    invalid:
+      "Complete the required fields, select a valid date and add a photo.",
 
     duplicate: "This URL slug is already in use. Choose another.",
 
@@ -267,13 +262,16 @@ async function listEvents(signal: AbortSignal) {
   const supabase = createClient();
 
   const result: EventRow[] = [];
+
   const size = 200;
 
   for (let offset = 0; ; offset += size) {
     const { data, error } = await supabase
       .from("restaurant_events")
       .select(EVENT_FIELDS)
-      .order("event_date", { ascending: false })
+      .order("event_date", {
+        ascending: false,
+      })
       .order("id")
       .range(offset, offset + size - 1)
       .abortSignal(signal);
@@ -294,14 +292,19 @@ async function listEvents(signal: AbortSignal) {
 
 export default function EventManager({ locale }: { locale: Locale }) {
   const t = copy[locale];
+
   const today = getSofiaDate();
 
   const [rows, setRows] = useState<EventRow[]>([]);
+
   const [filter, setFilter] = useState<Filter>("all");
+
   const [search, setSearch] = useState("");
 
   const [reload, setReload] = useState(0);
+
   const [loaded, setLoaded] = useState<number | null>(null);
+
   const [loadError, setLoadError] = useState(false);
 
   const [editor, setEditor] = useState<{
@@ -310,7 +313,13 @@ export default function EventManager({ locale }: { locale: Locale }) {
   } | null>(null);
 
   const [busy, setBusy] = useState(false);
+
+  const [uploading, setUploading] = useState(false);
+
   const [message, setMessage] = useState("");
+
+  const [messageError, setMessageError] = useState(false);
+
   const [formError, setFormError] = useState("");
 
   const [archiveId, setArchiveId] = useState<string | null>(null);
@@ -318,6 +327,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
   const [bookingEvent, setBookingEvent] = useState<EventRow | null>(null);
 
   const [bookingPage, setBookingPage] = useState(0);
+
   const [bookingReload, setBookingReload] = useState(0);
 
   const [bookingResult, setBookingResult] = useState<BookingResult | null>(
@@ -325,6 +335,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
   );
 
   const editorRef = useRef<HTMLElement>(null);
+
   const bookingsRef = useRef<HTMLElement>(null);
 
   const bookingId = bookingEvent?.id ?? null;
@@ -332,6 +343,10 @@ export default function EventManager({ locale }: { locale: Locale }) {
   const bookingKey = `${bookingId}:${bookingPage}:${bookingReload}`;
 
   const ready = loaded === reload;
+
+  const locked = busy || uploading;
+
+  const editorOpen = editor !== null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -367,14 +382,16 @@ export default function EventManager({ locale }: { locale: Locale }) {
 
     const controller = new AbortController();
 
-    const load = async () => {
+    async function loadBookings() {
       const supabase = createClient();
 
       const { data, error, count } = await supabase
         .from("reservations")
         .select(
           "id,guest_name,reservation_date,reservation_time,guests,status,phone,email",
-          { count: "exact" },
+          {
+            count: "exact",
+          },
         )
         .eq("event_id", bookingId)
         .order("reservation_date")
@@ -393,9 +410,9 @@ export default function EventManager({ locale }: { locale: Locale }) {
         total: count ?? 0,
         failed: false,
       };
-    };
+    }
 
-    void load()
+    void loadBookings()
       .then((result) => {
         if (!controller.signal.aborted) {
           setBookingResult(result);
@@ -428,8 +445,13 @@ export default function EventManager({ locale }: { locale: Locale }) {
   }, [editorKey]);
 
   function openEditor(row?: EventRow) {
+    if (locked || editorOpen) {
+      return;
+    }
+
     setFormError("");
     setMessage("");
+    setMessageError(false);
     setArchiveId(null);
 
     if (!row) {
@@ -450,6 +472,15 @@ export default function EventManager({ locale }: { locale: Locale }) {
         start_time: row.start_time?.slice(0, 5) ?? "",
       },
     });
+  }
+
+  function closeEditor() {
+    if (locked) {
+      return;
+    }
+
+    setEditor(null);
+    setFormError("");
   }
 
   function change<K extends keyof Draft>(key: K, value: Draft[K]) {
@@ -529,7 +560,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!editor || busy) {
+    if (!editor || locked) {
       return;
     }
 
@@ -554,22 +585,34 @@ export default function EventManager({ locale }: { locale: Locale }) {
 
     const values = {
       slug,
+
       event_date: draft.event_date,
+
       start_time: draft.start_time || null,
+
       title_bg: draft.title_bg.trim(),
+
       title_en: draft.title_en.trim(),
+
       label_bg: draft.label_bg.trim(),
+
       label_en: draft.label_en.trim(),
+
       image_url: draft.image_url.trim(),
+
       image_position: draft.image_position,
+
       published: !draft.archived && draft.published,
+
       reservations_enabled: !draft.archived && draft.reservations_enabled,
+
       archived: draft.archived,
     };
 
     setBusy(true);
     setFormError("");
     setMessage("");
+    setMessageError(false);
 
     try {
       const supabase = createClient();
@@ -594,9 +637,11 @@ export default function EventManager({ locale }: { locale: Locale }) {
 
       setEditor(null);
       setMessage(t.saved);
+
       setReload((current) => current + 1);
     } catch (error) {
       console.error("Event save error:", error);
+
       setFormError(t.saveFailed);
     } finally {
       setBusy(false);
@@ -604,12 +649,13 @@ export default function EventManager({ locale }: { locale: Locale }) {
   }
 
   async function toggleArchive(row: EventRow) {
-    if (busy) {
+    if (locked || editorOpen) {
       return;
     }
 
     setBusy(true);
     setMessage("");
+    setMessageError(false);
     setFormError("");
 
     try {
@@ -632,15 +678,14 @@ export default function EventManager({ locale }: { locale: Locale }) {
 
       setArchiveId(null);
 
-      if (editor?.id === row.id) {
-        setEditor(null);
-      }
-
       setMessage(t.saved);
+
       setReload((current) => current + 1);
     } catch (error) {
       console.error("Archive error:", error);
+
       setMessage(t.saveFailed);
+      setMessageError(true);
     } finally {
       setBusy(false);
     }
@@ -648,7 +693,9 @@ export default function EventManager({ locale }: { locale: Locale }) {
 
   function showBookings(row: EventRow) {
     setBookingEvent(row);
+
     setBookingPage(0);
+
     setBookingReload((current) => current + 1);
 
     requestAnimationFrame(() => {
@@ -660,11 +707,8 @@ export default function EventManager({ locale }: { locale: Locale }) {
 
   const draft = editor?.draft;
 
-  const filters: Filter[] = ["all", "upcoming", "draft", "past", "archived"];
-
-  const bookingReady = bookingResult?.key === bookingKey;
-
-  const activeBookingResult = bookingReady ? bookingResult : null;
+  const activeBookingResult =
+    bookingResult?.key === bookingKey ? bookingResult : null;
 
   return (
     <div className={adminStyles.content}>
@@ -672,6 +716,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
         <header className={styles.heading}>
           <div>
             <h1>{t.title}</h1>
+
             <p>{t.description}</p>
           </div>
 
@@ -679,7 +724,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
             <button
               type="button"
               className={styles.secondary}
-              disabled={busy || !ready}
+              disabled={locked || !ready}
               onClick={() => setReload((current) => current + 1)}
             >
               {t.refresh}
@@ -688,7 +733,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
             <button
               type="button"
               className={styles.primary}
-              disabled={busy}
+              disabled={locked || editorOpen}
               onClick={() => openEditor()}
             >
               {t.add}
@@ -701,7 +746,10 @@ export default function EventManager({ locale }: { locale: Locale }) {
         <p className={styles.help}>{t.homepage}</p>
 
         {message && (
-          <p className={styles.notice} role="status">
+          <p
+            className={messageError ? styles.error : styles.notice}
+            role={messageError ? "alert" : "status"}
+          >
             {message}
           </p>
         )}
@@ -719,15 +767,15 @@ export default function EventManager({ locale }: { locale: Locale }) {
               <button
                 type="button"
                 className={styles.secondary}
-                disabled={busy}
-                onClick={() => setEditor(null)}
+                disabled={locked}
+                onClick={closeEditor}
               >
                 {t.close}
               </button>
             </div>
 
             <form onSubmit={save}>
-              <fieldset disabled={busy} className={styles.fieldset}>
+              <fieldset disabled={locked} className={styles.fieldset}>
                 <div className={styles.formGrid}>
                   <label>
                     {t.nameBg}
@@ -822,30 +870,14 @@ export default function EventManager({ locale }: { locale: Locale }) {
                   </label>
 
                   <div className={styles.full}>
-                    <label className={styles.imageLabel}>
-                      {t.image}
-
-                      <input
-                        type="url"
-                        required
-                        maxLength={1000}
-                        value={draft.image_url}
-                        onChange={(event) =>
-                          change("image_url", event.target.value)
-                        }
-                      />
-                    </label>
-
-                    <p className={styles.help}>
-                      {t.imageHelp}{" "}
-                      <a
-                        href="https://console.cloudinary.com/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {t.openCloudinary} ↗
-                      </a>
-                    </p>
+                    <EventPhotoUpload
+                      key={editor.id ?? "new"}
+                      locale={locale}
+                      value={draft.image_url}
+                      disabled={locked}
+                      onChange={(value) => change("image_url", value)}
+                      onUploadingChange={setUploading}
+                    />
 
                     {isEventImageUrl(draft.image_url.trim()) && (
                       <div className={styles.preview}>
@@ -933,8 +965,8 @@ export default function EventManager({ locale }: { locale: Locale }) {
                 <button
                   type="button"
                   className={styles.secondary}
-                  disabled={busy}
-                  onClick={() => setEditor(null)}
+                  disabled={locked}
+                  onClick={closeEditor}
                 >
                   {t.cancel}
                 </button>
@@ -942,7 +974,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
                 <button
                   type="submit"
                   className={styles.primary}
-                  disabled={busy}
+                  disabled={locked}
                 >
                   {busy ? t.saving : editor.id ? t.save : t.create}
                 </button>
@@ -954,7 +986,9 @@ export default function EventManager({ locale }: { locale: Locale }) {
         <section className={styles.panel} aria-labelledby="event-list-title">
           <div className={styles.panelHeading}>
             <h2 id="event-list-title">
-              {t.list} <small>{ready && !loadError ? rows.length : ""}</small>
+              {t.list}
+
+              <small>{ready && !loadError ? rows.length : ""}</small>
             </h2>
 
             <input
@@ -972,7 +1006,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
             role="group"
             aria-label={locale === "bg" ? "Филтри" : "Filters"}
           >
-            {filters.map((value) => (
+            {FILTERS.map((value) => (
               <button
                 key={value}
                 type="button"
@@ -1059,7 +1093,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
                       <button
                         type="button"
                         className={styles.secondary}
-                        disabled={busy}
+                        disabled={locked || editorOpen}
                         onClick={() => openEditor(row)}
                       >
                         {locale === "bg" ? "Редакция" : "Edit"}
@@ -1076,7 +1110,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
                       <button
                         type="button"
                         className={styles.textButton}
-                        disabled={busy}
+                        disabled={locked || editorOpen}
                         onClick={() =>
                           row.archived
                             ? void toggleArchive(row)
@@ -1095,7 +1129,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
                           <button
                             type="button"
                             className={styles.secondary}
-                            disabled={busy}
+                            disabled={locked}
                             onClick={() => setArchiveId(null)}
                           >
                             {t.cancel}
@@ -1104,7 +1138,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
                           <button
                             type="button"
                             className={styles.primary}
-                            disabled={busy}
+                            disabled={locked || editorOpen}
                             onClick={() => void toggleArchive(row)}
                           >
                             {t.archive}
@@ -1128,7 +1162,10 @@ export default function EventManager({ locale }: { locale: Locale }) {
           >
             <div className={styles.panelHeading}>
               <h2 id="event-bookings-title">
-                {eventTitle(bookingEvent)} — {t.bookings}
+                {eventTitle(bookingEvent)}
+                {" — "}
+                {t.bookings}
+
                 {activeBookingResult && !activeBookingResult.failed
                   ? ` (${activeBookingResult.total})`
                   : ""}
@@ -1182,6 +1219,7 @@ export default function EventManager({ locale }: { locale: Locale }) {
                           <strong>{row.guest_name}</strong>
 
                           <small>{row.phone}</small>
+
                           <small>{row.email}</small>
                         </td>
 
@@ -1223,7 +1261,8 @@ export default function EventManager({ locale }: { locale: Locale }) {
                   </button>
 
                   <span>
-                    {bookingPage + 1} /{" "}
+                    {bookingPage + 1}
+                    {" / "}
                     {Math.ceil(activeBookingResult.total / PAGE_SIZE)}
                   </span>
 

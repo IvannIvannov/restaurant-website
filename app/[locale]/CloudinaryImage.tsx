@@ -2,6 +2,8 @@
 
 import Image, { type ImageProps, type ImageLoaderProps } from "next/image";
 
+import { isSupabaseEventImageUrl } from "../../lib/events";
+
 type CloudinaryImageProps = Omit<
   ImageProps,
   "loader" | "src" | "unoptimized" | "alt"
@@ -39,5 +41,9 @@ export default function CloudinaryImage({
   alt,
   ...props
 }: CloudinaryImageProps) {
+  if (isSupabaseEventImageUrl(src)) {
+    return <Image {...props} src={src} alt={alt} />;
+  }
+
   return <Image {...props} src={src} alt={alt} loader={cloudinaryLoader} />;
 }
