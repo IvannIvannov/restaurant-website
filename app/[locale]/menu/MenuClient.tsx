@@ -2,7 +2,7 @@
 
 import Image, { type ImageLoaderProps } from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import "@openpageflip/core/styles.css";
 import { type Book, FlipBook, Page } from "@openpageflip/react";
@@ -59,6 +59,11 @@ const cloudinaryLoader = ({ src }: ImageLoaderProps) => {
   return src;
 };
 
+const menuPages = rawMenuPages.map((url) => ({
+  preview: getPreviewUrl(url),
+  zoom: getZoomUrl(url),
+}));
+
 const translations = {
   bg: {
     back: "Начало",
@@ -99,68 +104,40 @@ export default function MenuClient({
 
   const bookRef = useRef<Book>(null);
 
+  const preloadedPagesRef = useRef<Set<string>>(new Set());
+
   const [currentPage, setCurrentPage] = useState(0);
 
   const [zoomedPage, setZoomedPage] = useState<number | null>(null);
 
-  const menuPages = useMemo(
-    () =>
-      rawMenuPages.map((url) => ({
-        preview: getPreviewUrl(url),
-        zoom: getZoomUrl(url),
-      })),
-    [],
-  );
-
   useEffect(() => {
-    const firstPages = menuPages.slice(0, 8);
+    const preloadedPages = preloadedPagesRef.current;
 
-    firstPages.forEach((page) => {
+    const firstPage = Math.max(1, currentPage - 1);
+
+    const lastPage = Math.min(menuPages.length - 1, currentPage + 3);
+
+    for (let index = firstPage; index <= lastPage; index++) {
+      const url = menuPages[index].preview;
+
+      if (preloadedPages.has(url)) {
+        continue;
+      }
+
+      preloadedPages.add(url);
+
       const image = new window.Image();
 
       image.decoding = "async";
+      image.fetchPriority = "low";
 
-      image.src = page.preview;
-    });
+      image.onerror = () => {
+        preloadedPages.delete(url);
+      };
 
-    let cancelled = false;
-
-    const remaining = menuPages.slice(8);
-
-    const preloadRemaining = async () => {
-      for (const page of remaining) {
-        if (cancelled) {
-          return;
-        }
-
-        const image = new window.Image();
-
-        image.decoding = "async";
-
-        image.src = page.preview;
-
-        try {
-          await image.decode();
-        } catch {
-          // Image remains requested and cached.
-        }
-
-        await new Promise<void>((resolve) => {
-          window.setTimeout(resolve, 60);
-        });
-      }
-    };
-
-    const timeoutId = window.setTimeout(() => {
-      void preloadRemaining();
-    }, 900);
-
-    return () => {
-      cancelled = true;
-
-      window.clearTimeout(timeoutId);
-    };
-  }, [menuPages]);
+      image.src = url;
+    }
+  }, [currentPage]);
 
   useEffect(() => {
     if (zoomedPage === null) {
@@ -262,7 +239,9 @@ export default function MenuClient({
                       alt={`${t.page} ${index + 1}`}
                       width={1000}
                       height={1416}
-                      priority={index <= 5}
+                      loading={index === 0 ? "eager" : "lazy"}
+                      fetchPriority={index === 0 ? "high" : "auto"}
+                      decoding="async"
                       draggable={false}
                       sizes="(min-width: 900px) 410px, 92vw"
                     />
@@ -387,7 +366,9 @@ export default function MenuClient({
             alt={`${t.page} ${zoomedPage + 1}`}
             width={2200}
             height={3116}
-            priority
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
             draggable={false}
             sizes="95vw"
           />

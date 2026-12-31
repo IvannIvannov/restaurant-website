@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 
 import type { Metadata } from "next";
 
-import { createClient } from "../../../../lib/supabase/server";
+import { createClient, getCurrentUser } from "../../../../lib/supabase/server";
 
 import AdminShell from "../AdminShell";
 import EventManager from "../events/EventManager";
@@ -33,16 +33,13 @@ export default async function AdminEventsPage({ params }: PageProps) {
     notFound();
   }
 
-  const supabase = await createClient();
+  const user = await getCurrentUser();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
+  if (!user) {
     redirect(`/${locale}/login`);
   }
+
+  const supabase = await createClient();
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
