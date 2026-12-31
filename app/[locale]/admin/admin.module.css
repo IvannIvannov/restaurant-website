@@ -6,14 +6,10 @@
     --surface: #ffffff;
 
     display: grid;
-
     grid-template-columns: 220px minmax(0, 1fr);
-
     min-height: 100dvh;
-
     background: #f3f4ef;
     color: var(--ink);
-
     font-family: var(--font-body), sans-serif;
     font-size: 14px;
     line-height: 1.5;
@@ -30,97 +26,71 @@
     cursor: not-allowed;
 }
 
-/* =========================
-   SIDEBAR
-========================= */
+/* SIDEBAR */
 
 .sidebar {
     position: sticky;
     top: 0;
-
     align-self: start;
-
     display: flex;
     flex-direction: column;
-
     min-height: 100dvh;
-
     padding: 28px 16px 22px;
-
     background: #263a2e;
     color: #f6f1e7;
 }
 
-/* =========================
-   ORIGINAL MAZU LOGO
-========================= */
+/* ORIGINAL MAZU LOGO */
 
 .brand {
     display: flex;
-
     align-items: center;
     justify-content: center;
-
+    flex-shrink: 0;
     width: fit-content;
-
-    margin: 0 auto 30px;
-
+    max-width: 100%;
+    margin: 0 auto 18px;
     text-decoration: none;
 }
 
 .brandLogo {
     display: block;
-
-    width: 140px;
+    width: 188px;
+    max-width: 100%;
     height: auto;
-
     object-fit: contain;
 }
 
 .nav,
 .sidebarBottom {
     display: grid;
-
     gap: 5px;
 }
 
 .sidebarBottom {
     margin-top: auto;
-
     padding-top: 24px;
-
     border-top: 1px solid #506456;
 }
 
 .navLink {
     display: flex;
-
     align-items: center;
-
     gap: 11px;
-
     min-height: 45px;
-
     padding: 10px 12px;
-
     border-radius: 8px;
-
     color: #e2e7dc;
-
     font-size: 13px;
     font-weight: 600;
-
     text-decoration: none;
     white-space: nowrap;
 }
 
 .navLink span {
     display: inline-grid;
-
     place-items: center;
-
     width: 21px;
-
     font-size: 20px;
     line-height: 1;
 }
@@ -131,38 +101,25 @@
     color: #ffffff;
 }
 
-/* =========================
-   WORKSPACE
-========================= */
+/* WORKSPACE */
 
 .workspace {
     min-width: 0;
 }
 
-/* =========================
-   TOPBAR
-========================= */
-
 .topbar {
     display: flex;
-
     align-items: center;
     justify-content: space-between;
-
     gap: 16px;
-
     min-height: 74px;
-
     padding: 12px clamp(18px, 3vw, 42px);
-
     background: #ffffff;
-
     border-bottom: 1px solid var(--line);
 }
 
 .topbarTitle {
     color: var(--muted);
-
     font-size: 13px;
     font-weight: 700;
 }
@@ -171,7 +128,6 @@
 .identity,
 .languages {
     display: flex;
-
     align-items: center;
 }
 
@@ -179,100 +135,68 @@
     gap: 22px;
 }
 
-/* =========================
-   LANGUAGE SWITCHER
-========================= */
-
 .languages {
     padding: 3px;
-
     gap: 2px;
-
     background: #f0f2ed;
-
     border: 1px solid var(--line);
     border-radius: 9px;
 }
 
 .languages a {
     padding: 6px 9px;
-
     border-radius: 6px;
-
     color: #4d5a50;
-
     font-size: 12px;
     font-weight: 700;
-
     text-decoration: none;
 }
 
 .languages a[aria-current="page"] {
     background: #ffffff;
-
     box-shadow: 0 1px 3px #162b1814;
-
     color: var(--forest);
 }
 
-/* =========================
-   ADMIN PROFILE
-========================= */
-
 .identity {
     gap: 10px;
-
     text-decoration: none;
 }
 
 .avatar {
     display: grid;
-
     place-items: center;
-
     width: 37px;
     height: 37px;
-
     flex-shrink: 0;
-
     border-radius: 50%;
-
     background: #e3ebe1;
     color: #36563d;
-
     font-weight: 800;
 }
 
 .identityText {
     display: grid;
-
     max-width: 180px;
 }
 
 .identityText strong {
     overflow: hidden;
-
     text-overflow: ellipsis;
     white-space: nowrap;
-
     font-size: 13px;
 }
 
 .identityText small {
     color: var(--muted);
-
     font-size: 11px;
 }
 
-/* =========================
-   MAIN CONTENT
-========================= */
+/* CONTENT */
 
 .content {
     max-width: 1660px;
-
     margin: 0 auto;
-
     padding: 32px clamp(18px, 3vw, 42px) 48px;
 }
 
@@ -283,71 +207,51 @@
 
 .heading {
     display: flex;
-
     align-items: flex-end;
     justify-content: space-between;
-
     gap: 16px;
-
     margin-bottom: 23px;
 }
 
 .currentDate {
     margin: 0 0 4px;
-
     color: var(--muted);
-
     font-size: 13px;
     font-weight: 600;
-
     text-transform: capitalize;
 }
 
 .heading h1 {
     margin: 0;
-
     font-size: clamp(29px, 3.2vw, 42px);
     font-weight: 750;
-
     line-height: 1.1;
-
     letter-spacing: -0.045em;
 }
 
-/* =========================
-   BUTTONS
-========================= */
+/* BUTTONS */
 
 .refresh,
 .clear,
 .pagination button,
 .detailsButton {
     display: inline-flex;
-
     align-items: center;
     justify-content: center;
-
     gap: 7px;
-
     min-height: 40px;
-
     padding: 9px 14px;
-
     border: 1px solid #cdd5cc;
     border-radius: 8px;
-
     background: #ffffff;
     color: #304836;
-
     font-size: 13px;
     font-weight: 700;
-
     white-space: nowrap;
 }
 
 .refresh span {
     font-size: 19px;
-
     line-height: 1;
 }
 
@@ -356,44 +260,31 @@
 .pagination button:not(:disabled):hover,
 .detailsButton:hover {
     background: #edf2eb;
-
     border-color: #9baa9d;
 }
 
-/* =========================
-   METRICS
-========================= */
+/* METRICS */
 
 .metrics {
     display: grid;
-
     grid-template-columns: repeat(4, minmax(0, 1fr));
-
     gap: 13px;
 }
 
 .metric {
     position: relative;
-
     display: flex;
     flex-direction: column;
-
     align-items: flex-start;
     justify-content: space-between;
-
     gap: 10px;
-
     min-width: 0;
     min-height: 151px;
-
     padding: 18px;
-
     border: 1px solid var(--line);
     border-radius: 12px;
-
     background: #ffffff;
     color: var(--ink);
-
     text-align: left;
 }
 
@@ -404,47 +295,34 @@
 .metricLabel {
     font-size: 13px;
     font-weight: 700;
-
     line-height: 1.4;
 }
 
 .metric strong {
     font-size: clamp(29px, 3.3vw, 40px);
     font-weight: 750;
-
     line-height: 1;
-
     letter-spacing: -0.04em;
-
     font-variant-numeric: tabular-nums;
 }
 
 .metricHint {
     display: flex;
-
     width: 100%;
-
     justify-content: space-between;
     align-items: flex-end;
-
     gap: 5px;
-
     color: var(--muted);
-
     font-size: 11px;
 }
 
 .metricArrow,
 .externalMark {
     position: relative;
-
     display: inline-block;
-
     flex-shrink: 0;
-
     width: 10px;
     height: 10px;
-
     border-top: 1.5px solid currentColor;
     border-right: 1.5px solid currentColor;
 }
@@ -452,26 +330,19 @@
 .metricArrow::after,
 .externalMark::after {
     position: absolute;
-
     content: "";
-
     width: 12px;
     height: 1.5px;
-
     top: 4px;
     left: -2px;
-
     background: currentColor;
-
     transform: rotate(-45deg);
 }
 
 .navLink .externalMark {
     display: inline-block;
-
     width: 10px;
     height: 10px;
-
     margin-inline: 5.5px;
 }
 
@@ -482,7 +353,6 @@
 .metric.green {
     background: #2f4a36;
     border-color: #2f4a36;
-
     color: #ffffff;
 }
 
@@ -493,7 +363,6 @@
 .metric.amber {
     background: #fff8e9;
     border-color: #ecdcc0;
-
     color: #654516;
 }
 
@@ -501,17 +370,13 @@
     color: #785b2b;
 }
 
-/* =========================
-   PANELS
-========================= */
+/* WEEK OVERVIEW */
 
 .weekPanel,
 .reservationPanel {
     margin-top: 20px;
-
     border: 1px solid var(--line);
     border-radius: 13px;
-
     background: var(--surface);
 }
 
@@ -522,10 +387,8 @@
 .sectionHeading,
 .listHeading {
     display: flex;
-
     justify-content: space-between;
     align-items: center;
-
     gap: 16px;
 }
 
@@ -536,74 +399,50 @@
 .sectionHeading h2,
 .listHeading h2 {
     margin: 0;
-
     font-size: 19px;
     font-weight: 750;
-
     letter-spacing: -0.025em;
 }
 
 .sectionHeading p {
     margin: 4px 0 0;
-
     color: var(--muted);
-
     font-size: 12px;
 }
 
-/* =========================
-   WEEK OVERVIEW
-========================= */
-
 .legend {
     display: inline-flex;
-
     align-items: center;
-
     gap: 7px;
-
     color: var(--muted);
-
     font-size: 12px;
-
     white-space: nowrap;
 }
 
 .legend i {
     width: 9px;
     height: 9px;
-
     border-radius: 3px;
-
     background: #6b8c6b;
 }
 
 .weekGrid {
     display: grid;
-
     grid-template-columns: repeat(7, minmax(0, 1fr));
-
     gap: 8px;
 }
 
 .day {
     display: flex;
-
     flex-direction: column;
     align-items: flex-start;
-
     gap: 3px;
-
     min-width: 0;
-
     padding: 12px;
-
     border: 1px solid #e4e8e1;
     border-radius: 9px;
-
     background: #f8f9f6;
     color: var(--ink);
-
     text-align: left;
 }
 
@@ -613,64 +452,47 @@
 
 .dayToday {
     background: #eaf0e7;
-
     border-color: #b6c8b3;
 }
 
 .dayName {
     font-size: 12px;
     font-weight: 800;
-
     text-transform: capitalize;
 }
 
 .dayDate {
     color: var(--muted);
-
     font-size: 11px;
-
     white-space: nowrap;
 }
 
 .day strong {
     margin-top: 7px;
-
     font-size: 23px;
     font-weight: 750;
-
     line-height: 1;
-
     font-variant-numeric: tabular-nums;
 }
 
 .barTrack {
     display: block;
-
     width: 100%;
     height: 5px;
-
     margin-top: 8px;
-
     border-radius: 6px;
-
     background: #e0e6dd;
-
     overflow: hidden;
 }
 
 .barTrack span {
     display: block;
-
     height: 100%;
-
     border-radius: inherit;
-
     background: #668561;
 }
 
-/* =========================
-   RESERVATIONS PANEL
-========================= */
+/* RESERVATIONS */
 
 .reservationPanel {
     overflow: hidden;
@@ -682,60 +504,44 @@
 
 .resultCount {
     color: var(--muted);
-
     font-size: 12px;
     font-weight: 650;
-
     white-space: nowrap;
 }
 
-/* =========================
-   SEARCH AND FILTERS
-========================= */
+/* TOOLBAR */
 
 .toolbar {
     display: grid;
-
     grid-template-columns:
         minmax(180px, 2fr) minmax(115px, 1fr) minmax(130px, 1fr) auto;
-
     gap: 11px;
-
     align-items: end;
-
     padding: 0 20px 15px;
 }
 
 .toolbar label {
     display: grid;
-
     gap: 5px;
-
     min-width: 0;
 }
 
 .toolbar label>span {
     color: #48554b;
-
     font-size: 12px;
     font-weight: 700;
 }
 
 .toolbar :is(input, select) {
     display: block;
-
     width: 100%;
     min-width: 0;
     min-height: 42px;
-
     padding: 9px 10px;
-
     border: 1px solid #cdd5cc;
     border-radius: 8px;
-
     background: #ffffff;
     color: var(--ink);
-
     font-size: 13px;
 }
 
@@ -747,28 +553,23 @@
     background: transparent;
 }
 
+/* FILTERS */
+
 .filters {
     display: flex;
-
     flex-wrap: wrap;
-
     gap: 7px;
-
     padding: 0 20px 17px;
 }
 
 .filter,
 .filterActive {
     min-height: 36px;
-
     padding: 7px 11px;
-
     border: 1px solid #e0e5df;
     border-radius: 7px;
-
     background: #f6f7f4;
     color: #46564a;
-
     font-size: 12px;
     font-weight: 700;
 }
@@ -780,13 +581,10 @@
 .filterActive {
     background: #354e3a;
     color: #ffffff;
-
     border-color: #354e3a;
 }
 
-/* =========================
-   RESERVATIONS TABLE
-========================= */
+/* TABLE */
 
 .tableWrap {
     overflow-x: auto;
@@ -794,9 +592,7 @@
 
 .table {
     width: 100%;
-
     border-collapse: collapse;
-
     text-align: left;
 }
 
@@ -806,24 +602,17 @@
 
 .table th {
     padding: 12px 14px;
-
     border-block: 1px solid var(--line);
-
     color: #4a594d;
-
     font-size: 11px;
     font-weight: 800;
-
     white-space: nowrap;
 }
 
 .table td {
     padding: 14px;
-
     border-bottom: 1px solid #e9ece7;
-
     vertical-align: middle;
-
     font-size: 13px;
 }
 
@@ -837,7 +626,6 @@
 
 .table td>strong {
     display: block;
-
     font-size: 14px;
     font-weight: 750;
 }
@@ -845,17 +633,13 @@
 .table td>small,
 .customerCell a {
     display: block;
-
     margin-top: 3px;
-
     color: #59665c;
-
     font-size: 12px;
 }
 
 .customerCell {
     max-width: 260px;
-
     overflow-wrap: anywhere;
 }
 
@@ -869,16 +653,11 @@
 
 .noteFlag {
     display: inline-block;
-
     margin-top: 5px;
-
     padding: 2px 6px;
-
     border-radius: 4px;
-
     background: #f0ece1;
     color: #665127;
-
     font-size: 11px;
     font-weight: 700;
 }
@@ -892,33 +671,23 @@
     display: none;
 }
 
-/* =========================
-   RESERVATION STATUS
-========================= */
+/* RESERVATION STATUS */
 
 .status {
     display: inline-flex;
-
     align-items: center;
-
     gap: 6px;
-
     padding: 5px 9px;
-
     border-radius: 6px;
-
     font-size: 11px;
     font-weight: 750;
-
     white-space: nowrap;
 }
 
 .status i {
     width: 7px;
     height: 7px;
-
     border-radius: 50%;
-
     background: currentColor;
 }
 
@@ -942,27 +711,19 @@
     color: #4b5565;
 }
 
+/* RESERVATION DETAILS */
+
 .actionCell {
     width: 170px;
 }
 
-/* =========================
-   RESERVATION DETAILS
-========================= */
-
 .detailsButton {
     width: 100%;
-
     min-height: 32px;
-
     padding: 5px 8px;
-
     margin-top: 5px;
-
     border-color: transparent;
-
     background: transparent;
-
     font-size: 12px;
 }
 
@@ -972,88 +733,60 @@
 
 .detailGrid {
     display: grid;
-
     grid-template-columns: 2fr 1fr;
-
     gap: 20px;
-
     padding: 3px 0;
 }
 
 .detailGrid h3 {
     margin: 0 0 5px;
-
     color: var(--muted);
-
     font-size: 11px;
     font-weight: 750;
 }
 
 .detailGrid p {
     margin: 0;
-
     font-size: 13px;
-
     white-space: pre-wrap;
-
     overflow-wrap: anywhere;
 }
 
-/* =========================
-   PAGINATION
-========================= */
+/* PAGINATION */
 
 .pagination {
     display: flex;
-
     align-items: center;
     justify-content: space-between;
-
     gap: 12px;
-
     padding: 13px 20px;
-
     color: var(--muted);
-
     font-size: 12px;
 }
 
 .pagination>div {
     display: flex;
-
     gap: 7px;
 }
 
 .pagination button {
     min-height: 34px;
-
     padding: 7px 11px;
-
     font-size: 12px;
 }
 
-/* =========================
-   FEEDBACK AND EMPTY STATES
-========================= */
+/* STATES */
 
 .empty {
     display: flex;
-
     align-items: center;
     justify-content: center;
-
     flex-direction: column;
-
     gap: 12px;
-
     min-height: 180px;
-
     padding: 25px;
-
     border-top: 1px solid var(--line);
-
     color: var(--muted);
-
     text-align: center;
 }
 
@@ -1064,11 +797,8 @@
 .error,
 .success {
     margin: 0 20px 14px;
-
     padding: 12px 14px;
-
     border-radius: 8px;
-
     font-size: 13px;
     font-weight: 650;
 }
@@ -1085,40 +815,29 @@
 
 .centerState {
     display: grid;
-
     min-height: 100dvh;
-
     place-content: center;
     justify-items: center;
-
     gap: 15px;
-
     padding: 25px;
-
     background: #f3f4ef;
     color: #263a2e;
-
     text-align: center;
-
     font-family: var(--font-body);
 }
 
 .centerState h1 {
     margin: 0;
-
     font-size: 25px;
     font-weight: 750;
 }
 
 .centerState a {
     text-decoration: underline;
-
     font-weight: 650;
 }
 
-/* =========================
-   LARGE DESKTOP
-========================= */
+/* LARGE DESKTOP */
 
 @media (min-width: 1500px) {
     .main {
@@ -1130,9 +849,7 @@
     }
 }
 
-/* =========================
-   LAPTOP
-========================= */
+/* LAPTOP */
 
 @media (max-width: 1150px) {
     .main {
@@ -1141,6 +858,10 @@
 
     .sidebar {
         padding-inline: 10px;
+    }
+
+    .brandLogo {
+        width: 160px;
     }
 
     .metrics {
@@ -1169,9 +890,7 @@
     }
 }
 
-/* =========================
-   TABLET
-========================= */
+/* TABLET */
 
 @media (max-width: 990px) {
     .main {
@@ -1180,17 +899,11 @@
 
     .sidebar {
         position: static;
-
         min-height: 0;
-
         padding: 12px 18px;
-
         flex-direction: row;
-
         align-items: center;
-
         flex-wrap: wrap;
-
         gap: 13px;
     }
 
@@ -1199,33 +912,28 @@
     }
 
     .brandLogo {
-        width: 80px;
+        width: 112px;
     }
 
     .nav,
     .sidebarBottom {
         display: flex;
-
         gap: 4px;
     }
 
     .sidebarBottom {
         margin: 0;
-
         padding: 0;
-
         border: 0;
     }
 
     .navLink {
         min-height: 38px;
-
         padding: 7px 9px;
     }
 
     .navLink span {
         width: 15px;
-
         font-size: 16px;
     }
 
@@ -1238,14 +946,11 @@
     }
 }
 
-/* =========================
-   MOBILE
-========================= */
+/* MOBILE */
 
 @media (max-width: 720px) {
     .sidebar {
         gap: 7px;
-
         padding: 12px 15px;
     }
 
@@ -1254,7 +959,7 @@
     }
 
     .brandLogo {
-        width: 72px;
+        width: 100px;
     }
 
     .sidebarBottom {
@@ -1263,17 +968,13 @@
 
     .nav {
         width: 100%;
-
         order: 2;
-
         border-top: 1px solid #506456;
-
         padding-top: 7px;
     }
 
     .navLink {
         min-height: 40px;
-
         font-size: 12px;
     }
 
@@ -1288,13 +989,11 @@
 
     .topbar {
         padding: 9px 15px;
-
         min-height: 57px;
     }
 
     .topbarTitle {
         font-size: 11px;
-
         line-height: 1.35;
     }
 
@@ -1329,7 +1028,6 @@
 
     .refresh {
         min-height: 42px;
-
         padding-inline: 10px;
     }
 
@@ -1339,9 +1037,7 @@
 
     .metric {
         min-height: 132px;
-
         padding: 13px;
-
         border-radius: 10px;
     }
 
@@ -1355,15 +1051,12 @@
 
     .weekPanel {
         padding: 14px;
-
         margin-top: 14px;
     }
 
     .sectionHeading {
         align-items: flex-start;
-
         flex-wrap: wrap;
-
         gap: 9px;
     }
 
@@ -1374,13 +1067,11 @@
 
     .weekGrid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
-
         gap: 6px;
     }
 
     .day {
         min-height: 94px;
-
         padding: 9px;
     }
 
@@ -1398,7 +1089,6 @@
 
     .listHeading {
         align-items: baseline;
-
         padding: 17px 13px 13px;
     }
 
@@ -1408,9 +1098,7 @@
 
     .toolbar {
         padding: 0 13px 12px;
-
         gap: 9px;
-
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 
@@ -1421,13 +1109,11 @@
 
     .toolbar .clear {
         grid-column: 1 / -1;
-
         min-height: 42px;
     }
 
     .filters {
         padding: 0 13px 13px;
-
         gap: 6px;
     }
 
@@ -1443,57 +1129,40 @@
     .table,
     .table tbody {
         display: block;
-
         width: 100%;
     }
 
     .table thead {
         position: absolute;
-
         width: 1px;
         height: 1px;
-
         overflow: hidden;
-
         clip-path: inset(50%);
-
         white-space: nowrap;
     }
 
     .table .bookingRow {
         display: grid;
-
         grid-template-columns: 1fr 1fr;
-
         gap: 10px;
-
         margin: 0 12px 10px;
-
         padding: 14px;
-
         border: 1px solid var(--line);
         border-radius: 10px;
-
         background: #ffffff;
     }
 
     .table .bookingRow td {
         display: block;
-
         min-width: 0;
-
         border: 0;
-
         padding: 0;
     }
 
     .table .customerCell {
         grid-column: 1 / -1;
-
         max-width: none;
-
         padding-bottom: 10px !important;
-
         border-bottom: 1px solid var(--line) !important;
     }
 
@@ -1507,55 +1176,39 @@
 
     .mobileLabel {
         display: block;
-
         margin-bottom: 4px;
-
         color: var(--muted);
-
         font-size: 11px;
         font-weight: 700;
     }
 
     .table .actionCell {
         width: auto;
-
         grid-column: 1 / -1;
-
         display: grid;
-
         grid-template-columns: minmax(0, 1fr) auto;
-
         align-items: center;
-
         gap: 7px;
     }
 
     .detailsButton {
         min-height: 44px;
-
         margin: 0;
-
         border: 1px solid var(--line);
     }
 
     .table .detailRow {
         display: block;
-
         margin: -11px 12px 10px;
-
         padding: 12px 14px;
-
         border: 1px solid var(--line);
         border-top: 0;
-
         border-radius: 0 0 10px 10px;
     }
 
     .table .detailRow td {
         display: block;
-
         padding: 0;
-
         border: 0;
     }
 
@@ -1565,7 +1218,6 @@
 
     .detailGrid {
         grid-template-columns: 1fr;
-
         gap: 13px;
     }
 
@@ -1575,7 +1227,6 @@
 
     .pagination button {
         min-height: 42px;
-
         padding-inline: 8px;
     }
 
@@ -1585,11 +1236,13 @@
     }
 }
 
-/* =========================
-   SMALL MOBILE
-========================= */
+/* SMALL MOBILE */
 
 @media (max-width: 360px) {
+    .brandLogo {
+        width: 90px;
+    }
+
     .topbarTitle {
         display: none;
     }
@@ -1612,7 +1265,6 @@
 
     .listHeading {
         flex-wrap: wrap;
-
         gap: 5px;
     }
 
