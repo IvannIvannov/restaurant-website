@@ -82,7 +82,7 @@ const copy = {
     nextDays: "След днес",
 
     week: "Следващите 7 дни",
-    guestsExpected: "Очаквани гости",
+    weekReservations: "Активни резервации",
     weekHelp: "Избери ден, за да видиш резервациите.",
 
     refresh: "Обнови",
@@ -172,7 +172,7 @@ const copy = {
     nextDays: "After today",
 
     week: "Next 7 days",
-    guestsExpected: "Expected guests",
+    weekReservations: "Active reservations",
     weekHelp: "Select a day to view its reservations.",
 
     refresh: "Refresh",
@@ -264,15 +264,22 @@ async function getReservations(signal: AbortSignal): Promise<Reservation[]> {
   const supabase = createClient();
 
   const reservations: Reservation[] = [];
+
   const batchSize = 500;
 
   for (let from = 0; ; from += batchSize) {
     const { data, error } = await supabase
       .from("reservations")
       .select(FIELDS)
-      .order("reservation_date", { ascending: true })
-      .order("reservation_time", { ascending: true })
-      .order("id", { ascending: true })
+      .order("reservation_date", {
+        ascending: true,
+      })
+      .order("reservation_time", {
+        ascending: true,
+      })
+      .order("id", {
+        ascending: true,
+      })
       .range(from, from + batchSize - 1)
       .abortSignal(signal);
 
@@ -300,21 +307,31 @@ export default function AdminClient({ locale, adminName }: Props) {
   const intlLocale = locale === "bg" ? "bg-BG" : "en-GB";
 
   const [reservations, setReservations] = useState<Reservation[]>([]);
+
   const [today, setToday] = useState(sofiaDate);
 
   const [loading, setLoading] = useState(true);
+
   const [reload, setReload] = useState(0);
+
   const [loadError, setLoadError] = useState(false);
 
   const [notice, setNotice] = useState<"updated" | "updateFailed" | null>(null);
 
   const [search, setSearch] = useState("");
+
   const [period, setPeriod] = useState<Period>("all");
+
   const [date, setDate] = useState("");
+
   const [status, setStatus] = useState<Filter>("all");
+
   const [activeOnly, setActiveOnly] = useState(false);
+
   const [page, setPage] = useState(1);
+
   const [expanded, setExpanded] = useState<string | null>(null);
+
   const [updating, setUpdating] = useState<string | null>(null);
 
   useEffect(() => {
@@ -366,6 +383,10 @@ export default function AdminClient({ locale, adminName }: Props) {
       timeZone: "Europe/Sofia",
     }).format(new Date(value));
 
+  /* =========================
+     DASHBOARD STATISTICS
+  ========================= */
+
   const stats = useMemo(() => {
     const active = reservations.filter(isActive);
 
@@ -379,7 +400,6 @@ export default function AdminClient({ locale, adminName }: Props) {
       return {
         day,
         count: rows.length,
-        guests: rows.reduce((sum, row) => sum + row.guests, 0),
       };
     });
 
@@ -396,8 +416,13 @@ export default function AdminClient({ locale, adminName }: Props) {
     };
   }, [reservations, today]);
 
+  /* =========================
+     RESERVATION FILTERS
+  ========================= */
+
   const filtered = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
+
     const digits = term.replace(/\D/g, "");
 
     return reservations
@@ -439,9 +464,9 @@ export default function AdminClient({ locale, adminName }: Props) {
             row.phone.replace(/\D/g, "").includes(digits))
         );
       })
-
       .sort((a, b) => {
         const aPast = a.reservation_date < today;
+
         const bPast = b.reservation_date < today;
 
         if (aPast !== bPast) {
@@ -467,7 +492,7 @@ export default function AdminClient({ locale, adminName }: Props) {
     currentPage * PAGE_SIZE,
   );
 
-  const peakGuests = Math.max(1, ...stats.days.map((day) => day.guests));
+  const peakReservations = Math.max(1, ...stats.days.map((day) => day.count));
 
   const dataAvailable = !loading && !loadError;
 
@@ -526,7 +551,9 @@ export default function AdminClient({ locale, adminName }: Props) {
 
       const { data, error } = await supabase
         .from("reservations")
-        .update({ status: nextStatus })
+        .update({
+          status: nextStatus,
+        })
         .eq("id", row.id)
         .select("id,status")
         .maybeSingle();
@@ -537,7 +564,12 @@ export default function AdminClient({ locale, adminName }: Props) {
 
       setReservations((previous) =>
         previous.map((item) =>
-          item.id === row.id ? { ...item, status: nextStatus } : item,
+          item.id === row.id
+            ? {
+                ...item,
+                status: nextStatus,
+              }
+            : item,
         ),
       );
 
@@ -557,27 +589,34 @@ export default function AdminClient({ locale, adminName }: Props) {
       value: stats.todayBookings,
       hint: t.active,
       tone: "green",
+
       onClick: () => quickFilter("today", "all", "", true),
     },
+
     {
       label: t.todayGuests,
       value: stats.todayGuests,
       hint: t.active,
       tone: "neutral",
+
       onClick: () => quickFilter("today", "all", "", true),
     },
+
     {
       label: t.pendingBookings,
       value: stats.pending,
       hint: t.allDates,
       tone: "amber",
+
       onClick: () => quickFilter("all", "pending"),
     },
+
     {
       label: t.futureBookings,
       value: stats.upcoming,
       hint: t.nextDays,
       tone: "neutral",
+
       onClick: () => quickFilter("upcoming", "all", "", true),
     },
   ];
@@ -616,6 +655,8 @@ export default function AdminClient({ locale, adminName }: Props) {
             </button>
           </div>
 
+          {/* DASHBOARD METRICS */}
+
           <div className={styles.metrics}>
             {metricCards.map((metric) => (
               <button
@@ -638,6 +679,8 @@ export default function AdminClient({ locale, adminName }: Props) {
             ))}
           </div>
 
+          {/* NEXT 7 DAYS */}
+
           <section className={styles.weekPanel} aria-labelledby="week-title">
             <div className={styles.sectionHeading}>
               <div>
@@ -649,7 +692,7 @@ export default function AdminClient({ locale, adminName }: Props) {
               <span className={styles.legend}>
                 <i aria-hidden="true" />
 
-                {t.guestsExpected}
+                {t.weekReservations}
               </span>
             </div>
 
@@ -663,7 +706,9 @@ export default function AdminClient({ locale, adminName }: Props) {
                   }`}
                   disabled={!dataAvailable}
                   onClick={() => quickFilter("all", "all", day.day, true)}
-                  aria-label={`${formatDay(day.day)} — ${day.guests} ${t.guestsExpected}, ${day.count} ${t.results}`}
+                  aria-label={`${formatDay(
+                    day.day,
+                  )} — ${day.count} ${t.results}, ${t.active}`}
                 >
                   <span className={styles.dayName}>
                     {day.day === today
@@ -680,13 +725,15 @@ export default function AdminClient({ locale, adminName }: Props) {
                     })}
                   </span>
 
-                  <strong>{dataAvailable ? day.guests : "—"}</strong>
+                  <strong>{dataAvailable ? day.count : "—"}</strong>
 
                   <span className={styles.barTrack}>
                     <span
                       style={{
                         width: `${
-                          dataAvailable ? (day.guests / peakGuests) * 100 : 0
+                          dataAvailable
+                            ? (day.count / peakReservations) * 100
+                            : 0
                         }%`,
                       }}
                     />
@@ -696,6 +743,8 @@ export default function AdminClient({ locale, adminName }: Props) {
             </div>
           </section>
         </section>
+
+        {/* RESERVATIONS */}
 
         <section
           id="reservations"
@@ -720,6 +769,7 @@ export default function AdminClient({ locale, adminName }: Props) {
                 placeholder={t.searchPlaceholder}
                 onChange={(event) => {
                   setSearch(event.target.value);
+
                   setPage(1);
                 }}
               />
@@ -784,7 +834,9 @@ export default function AdminClient({ locale, adminName }: Props) {
               aria-pressed={activeOnly}
               onClick={() => {
                 setStatus("all");
+
                 setActiveOnly((value) => !value);
+
                 setPage(1);
               }}
             >
